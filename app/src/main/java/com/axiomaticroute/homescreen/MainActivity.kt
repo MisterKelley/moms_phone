@@ -50,13 +50,19 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+
+/** What the weather line under the clock shows. */
+data class Sky(val now: Forecast?, val warning: String?)
 
 /** A tile that can really be opened on this phone, with its picture. */
 class Ready(val tile: Tile, val open: Intent, val icon: ImageBitmap?)
@@ -69,6 +75,7 @@ fun launchIntent(ctx: Context, t: Tile): Intent? {
         Kind.GAME -> Intent(ctx, GameActivity::class.java).putExtra("page", t.page)
         Kind.PHONE -> app(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage) ?: Intent(Intent.ACTION_DIAL).takeIf { it.resolveActivity(pm) != null }
         Kind.MESSAGES -> app(Telephony.Sms.getDefaultSmsPackage(ctx))
+        Kind.NEWS -> Intent(ctx, NewsActivity::class.java).takeIf { News(ctx).sources.isNotEmpty() } // shown once the family has chosen news pages
         Kind.CAMERA -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).let { i -> i.resolveActivity(pm)?.let { app(it.packageName) ?: i } }
     }
 }
@@ -91,15 +98,24 @@ fun sceneAt(hour: Int) = when (hour) {
 
 class MainActivity : ComponentActivity() {
     private val content by lazy { Content(applicationContext) }
+    private val weather by lazy { Weather(applicationContext) }
     private var tiles by mutableStateOf<List<Ready>>(emptyList())
+    private var sky by mutableStateOf<Sky?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         setContent {
             BackHandler { /* this is the home screen: there is nowhere further back to go */ }
-            Home(tiles, ::open) { startActivity(Intent(this, SettingsActivity::class.java)) }
+            Home(tiles, sky, ::open, { startActivity(Intent(this, WeatherActivity::class.java)) }) { startActivity(Intent(this, SettingsActivity::class.java)) }
         }
+        lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                look()
+                if (weather.place != null && weather.stale()) { withContext(Dispatchers.IO) { runCatching { weather.update() } }; look() }
+                delay(5 * 60_000L)
+            }
+        } }
     }
 
     override fun onResume() {
@@ -110,6 +126,11 @@ class MainActivity : ComponentActivity() {
             // No internet is normal; she keeps what she has and it tries again next time
             if (withContext(Dispatchers.IO) { runCatching { content.update() }.getOrDefault(false) }) refresh()
         }
+    }
+
+    private fun look() {
+        val p = weather.place
+        sky = if (p == null) null else Sky(weather.last(), weather.alerts().firstOrNull { it.severe }?.event)
     }
 
     private fun refresh() { lifecycleScope.launch { tiles = withContext(Dispatchers.IO) { loadTiles(this@MainActivity, content) } } }
@@ -138,7 +159,7 @@ fun now(): Date {
 }
 
 @Composable
-fun Home(tiles: List<Ready>, open: (Ready) -> Unit, settings: () -> Unit) {
+fun Home(tiles: List<Ready>, sky: Sky?, open: (Ready) -> Unit, weather: () -> Unit, settings: () -> Unit) {
     val ctx = LocalContext.current
     val t = now()
     Box(Modifier.fillMaxSize()) {
@@ -146,12 +167,13 @@ fun Home(tiles: List<Ready>, open: (Ready) -> Unit, settings: () -> Unit) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 14.dp)) {
             Box(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp)) {
                 Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Pine.copy(alpha = .86f)).padding(vertical = 8.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Pine.copy(alpha = .86f)).padding(top = 8.dp, bottom = if (sky == null) 8.dp else 0.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(DateFormat.getTimeFormat(ctx).format(t), color = Color.White, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 60.sp, lineHeight = 58.sp, maxLines = 1,
                         style = TextStyle(platformStyle = PlatformTextStyle(includeFontPadding = false), lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)))
                     Text(DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd"), t).toString(), color = Color.White, fontFamily = Clear, fontWeight = FontWeight.Bold, fontSize = 23.sp, lineHeight = 28.sp, textAlign = TextAlign.Center)
+                    sky?.let { SkyLine(it, weather) }
                 }
                 Box(
                     Modifier.align(Alignment.TopEnd).size(52.dp).clip(CircleShape).clickable(role = Role.Button, onClick = settings).semantics { contentDescription = "Settings, for family" },
@@ -162,10 +184,10 @@ fun Home(tiles: List<Ready>, open: (Ready) -> Unit, settings: () -> Unit) {
             val by = remember(tiles) { tiles.associateBy { it.tile } }
             BoxWithConstraints(Modifier.weight(1f)) {
                 val gap = 12.dp
-                val h = if (rows.isEmpty()) 0.dp else ((maxHeight - gap * rows.size) / rows.size).coerceIn(112.dp, 190.dp)
+                val h = if (rows.isEmpty()) 0.dp else ((maxHeight - gap * rows.size) / rows.size).coerceIn(84.dp, 190.dp)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
                     for (row in rows) Row(Modifier.fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        for (tile in row) by[tile]?.let { r -> Key(Modifier.weight(1f).fillMaxHeight(), { open(r) }) { Face(r, row.size == 1) } }
+                        for (tile in row) by[tile]?.let { r -> Key(Modifier.weight(1f).fillMaxHeight(), { open(r) }) { Face(r, row.size == 1, h < 124.dp) } }
                     }
                 }
             }
@@ -174,15 +196,30 @@ fun Home(tiles: List<Ready>, open: (Ready) -> Unit, settings: () -> Unit) {
 }
 
 @Composable
-private fun Face(r: Ready, wide: Boolean) {
+private fun SkyLine(s: Sky, open: () -> Unit) = Row(
+    Modifier.fillMaxWidth().background(if (s.warning != null) Color(0xFFFFD0C4) else Color.White.copy(alpha = .12f)).clickable(role = Role.Button, onClick = open).heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+) {
+    val f = s.now
+    val ink = if (s.warning != null) Dark else Color.White
+    Text(if (s.warning != null) "⚠️" else if (f != null) skyPicture(f.code, f.day) else "🌤️", fontSize = 26.sp)
+    if (s.warning == null && f != null) Text("${f.temp}°", color = ink, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 29.sp)
+    BasicText(s.warning ?: f?.let { skyWords(it.code) } ?: "Weather", maxLines = 1, style = TextStyle(color = ink, fontFamily = Clear, fontWeight = FontWeight.Bold), autoSize = TextAutoSize.StepBased(16.sp, 22.sp, 1.sp))
+}
+
+@Composable
+private fun Face(r: Ready, wide: Boolean, low: Boolean) {
     val label = @Composable { size: Int ->
         BasicText(r.tile.label, maxLines = 1, style = TextStyle(color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center), autoSize = TextAutoSize.StepBased(15.sp, size.sp, 1.sp))
     }
     if (wide) Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        r.icon?.let { Image(it, null, Modifier.size(78.dp)) }
-        label(36)
+        r.icon?.let { Image(it, null, Modifier.size(if (low) 60.dp else 78.dp)) }
+        label(if (low) 32 else 36)
+    } else if (low) Row(Modifier.fillMaxSize().padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        r.icon?.let { Image(it, null, Modifier.size(48.dp)) }
+        label(23)
     } else Column(Modifier.fillMaxSize().padding(8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        r.icon?.let { Image(it, null, Modifier.weight(1f, fill = false).sizeIn(maxHeight = 92.dp).aspectRatio(1f).scale(if (r.tile.kind == Kind.GAME) 1.3f else 1f)) } // game pictures have clear edges
+        r.icon?.let { Image(it, null, Modifier.weight(1f, fill = false).sizeIn(maxHeight = 92.dp).aspectRatio(1f).scale(if (r.tile.icon.isNotEmpty()) 1.3f else 1f)) } // game pictures have clear edges
         label(26)
     }
 }

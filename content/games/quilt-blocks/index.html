@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Quilt Blocks</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+#table{flex:1;position:relative;min-height:0;touch-action:none}
+#table>*{position:absolute;left:0;top:0;pointer-events:none}
+/* a sewing basket: wicker rim, cream lining */
+#tray{border-radius:24px;border:8px solid #b97f43;background:linear-gradient(#e2cda0,#f7ecd2 14px,#fbf4e2) padding-box,repeating-linear-gradient(62deg,#d9a765 0 5px,#8f5a2b 5px 6.5px,#bd8446 6.5px 11px,#8f5a2b 11px 12.5px) border-box;border-color:transparent;box-shadow:0 5px 0 #7d4d24,0 10px 18px rgba(5,35,45,.45),inset 0 0 0 1.5px #8f5a2b}
+#over{overflow:visible;z-index:30}
+#land{fill:rgba(255,253,244,.55);stroke:#123f3c;stroke-width:3.5}
+#spot{fill:rgba(255,212,94,.6);stroke:#e2491f;stroke-width:5;stroke-dasharray:11 7;animation:pulse .8s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.55}}
+.pc{transform-origin:0 0;transition:transform .2s cubic-bezier(.3,.7,.3,1);will-change:transform;filter:drop-shadow(0 2px 2px rgba(8,30,40,.45))}
+/* --k undoes the shrinking in the basket, so the glow is just as bold there */
+.pc.pick{filter:drop-shadow(calc(1.7px*var(--k)) calc(1.7px*var(--k)) 0 #fff) drop-shadow(calc(-1.7px*var(--k)) calc(-1.7px*var(--k)) 0 #fff) drop-shadow(calc(2px*var(--k)) calc(2px*var(--k)) 0 #f0512c) drop-shadow(calc(-2px*var(--k)) calc(-2px*var(--k)) 0 #f0512c) drop-shadow(0 0 calc(5px*var(--k)) #ffb400)}
+.pc.air{filter:drop-shadow(0 12px 9px rgba(0,0,0,.42))}
+.pc.now{transition:none}
+#fin{z-index:200}
+/* one fixed height: if the words changed it, the quilt would shift under her finger */
+#msg{height:40px;flex:none}
+#clear{font-size:18px!important}
+@media (max-height:640px){#tools svg{width:28px;height:28px}#tools button{min-height:60px}}
+
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="table"><canvas id="quilt"></canvas><div id="tray"></div><canvas id="fin" hidden></canvas><svg id="over" aria-hidden="true"><path id="spot"/><path id="land"/></svg></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="undo"><svg viewBox="0 0 32 32"><path d="M12 6l-7 7 7 7M6 13h12a8 8 0 0 1 0 15h-5"/></svg>Undo</button>
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="clear"><svg viewBox="0 0 32 32"><path d="M16 4v14M10 13l6 6 6-6M4 20v7h24v-7"/></svg>Take all off</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="solver.js"></script><script src="fabrics.js"></script><script src="levels.js"></script>
+<script>{
+/* n: quilts finished. g: this quilt (see solver.js), with f: the print of each piece. hist: earlier places, for Undo, so it still works after closing */
+const KEY='quilt-blocks-1';let S={n:0,g:null,hist:[],sound:true};
+let G=null,C=40,bx=0,by=0,top=0,els=[],home=[],pick=null,tip=null,drag=null,busy=false,D=1,fin=0;const PAD=6;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const wide=p=>Math.max(...p.map(c=>c[0]))+1,high=p=>Math.max(...p.map(c=>c[1]))+1;
+
+/* ---------- Making a level ---------- */
+/* After the last quilt she gets the bigger ones again, turned the other way round as in a mirror every second time */
+function level(n){const N=QUILTS.length,k=n<N?n:80+(n-N)%(N-80),flip=n>=N&&!(Math.floor((n-N)/(N-80))%2),g=Quilt.read(QUILTS[k],flip);
+ let s=n*7919+101;const r=m=>(s=s*16807%2147483647)%m,mix=a=>{for(let j=a.length;j>1;){const q=r(j--);[a[j],a[q]]=[a[q],a[j]]}return a};for(let i=0;i<5;i++)r(9);
+ g.p=mix(g.p);g.f=mix(FABRICS.map((_,i)=>i)).slice(0,g.p.length);g.at=g.p.map(()=>-1);return g}
+/* A saved quilt must make sense in every way, or a fresh one is laid out instead */
+const whole=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+function sane(g){if(!g||!whole(g.w,1,7)||!whole(g.h,1,7)||typeof g.m!=='string'||g.m.length!==g.w*g.h||/[^01]/.test(g.m)||!Array.isArray(g.p)||!whole(g.p.length,2,10))return false;const N=g.p.length;
+ if(!g.p.every(p=>Array.isArray(p)&&p.length&&p.length<10&&p.every(c=>Array.isArray(c)&&whole(c[0],0,6)&&whole(c[1],0,6))))return false;
+ if(!Array.isArray(g.f)||g.f.length!==N||!g.f.every(f=>whole(f,0,FABRICS.length-1))||g.p.flat().length!==g.m.split('1').length-1)return false;
+ return places(g,g.at)&&g.at.includes(-1)&&Quilt.finish(g,g.at.map(()=>-1)).length>0}
+const places=(g,a)=>Array.isArray(a)&&a.length===g.p.length&&a.every(v=>whole(v,-1,48))&&!!Quilt.board(g,a);
+
+/* ---------- Drawing ---------- */
+/* one canvas per piece, drawn full size; it shrinks to sit in the tray */
+function sew(i){const p=G.p[i],w=wide(p)*C+PAD*2,h=high(p)*C+PAD*2,e=document.createElement('canvas');e.className='pc now';e.width=w*D;e.height=h*D;e.style.width=w+'px';e.style.height=h+'px';e.dataset.i=i;e.setAttribute('aria-label',FABRICS[G.f[i]][0]);
+ const c=e.getContext('2d');c.scale(D,D);c.translate(PAD,PAD);patch(c,p,G.f[i],C);return e}
+function patch(c,p,k,z){const out=new Path2D(edge(p,z,1,z*.16));c.save();c.clip(out);c.fillStyle=fabric(c,k,z);c.fillRect(-9,-9,z*8,z*8);
+ /* soft folds between the squares, so they are easy to count */
+ c.lineWidth=1.5;for(const [x,y] of p){const g=c.createRadialGradient((x+.4)*z,(y+.36)*z,z*.1,(x+.5)*z,(y+.5)*z,z*.78);g.addColorStop(0,'rgba(255,255,255,.2)');g.addColorStop(.6,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(20,10,40,.17)');c.fillStyle=g;c.fillRect(x*z,y*z,z,z)}
+ c.lineWidth=5;c.strokeStyle='rgba(255,255,255,.5)';c.translate(1.3,1.6);c.stroke(out);c.translate(-2.6,-3.2);c.strokeStyle='rgba(20,10,40,.36)';c.lineWidth=4;c.stroke(out);c.restore();
+ c.save();c.lineCap='round';const s=new Path2D(edge(p,z,z*.13,z*.1));c.setLineDash([z*.12,z*.11]);c.lineWidth=Math.max(1.6,z*.045);c.strokeStyle='rgba(20,10,40,.45)';c.translate(.6,1);c.stroke(s);c.translate(-.6,-1);c.strokeStyle='#fffaf0';c.stroke(s);c.restore();
+ c.lineWidth=1.2;c.strokeStyle='rgba(25,20,45,.75)';c.stroke(out)}
+const squares=()=>[...G.m].flatMap((c,i)=>c==='1'?[[i%G.w,i/G.w|0]]:[]);
+const EDGE=11;
+function base(){const e=$('quilt'),m=EDGE+14,w=G.w*C+m*2,h=G.h*C+m*2,q=squares();e.width=w*D;e.height=h*D;e.style.width=w+'px';e.style.height=h+'px';e.style.transform=`translate(${bx-m}px,${by-m}px)`;
+ const c=e.getContext('2d');c.scale(D,D);c.translate(m,m);c.save();c.shadowColor='rgba(5,35,45,.5)';c.shadowBlur=12*D;c.shadowOffsetY=6*D;c.fillStyle='#cfae72';c.fill(new Path2D(edge(q,C,-EDGE+1,12)));c.restore();
+ c.fillStyle='#fffdf4';c.fill(new Path2D(edge(q,C,-EDGE+3,11)));c.fillStyle='#ecdcb6';c.fill(new Path2D(edge(q,C,-2,5)));
+ for(const [x,y] of q){const g=c.createLinearGradient(0,y*C,0,y*C+C);g.addColorStop(0,'#f8efd9');g.addColorStop(1,'#fffaf0');c.fillStyle=g;c.beginPath();c.roundRect(x*C+1.5,y*C+1.5,C-3,C-3,5);c.fill();c.strokeStyle='#d9c496';c.lineWidth=1.5;c.setLineDash([4,4]);c.stroke();c.setLineDash([])}}
+/* The biggest size at which every piece can wait in the tray at once; each keeps its own place there */
+function pack(W,H){const N=G.p.length,wd=G.p.map(wide),hi=G.p.map(high),gap=12,sum=a=>a.reduce((x,y)=>x+y,0);let best=null,s=7;const r=m=>(s=s*16807%2147483647)%m,o=wd.map((_,i)=>i);
+ /* tries a few hundred orders, always the same ones, and keeps the one that lets the pieces be biggest */
+ for(let t=0;t<260;t++){for(let k=1;k<=3&&k<=N&&H/k>46;k++){const rows=Array.from({length:k},(_,j)=>o.slice(Math.round(j*N/k),Math.round((j+1)*N/k))),hs=rows.map(q=>Math.max(...q.map(i=>hi[i]))),z=Math.min(C*.72,(H-gap*(k+1))/sum(hs),...rows.map(q=>(W-gap*(q.length+1))/sum(q.map(i=>wd[i]))));if(!best||z>best.z+.3)best={z,rows,hs}}
+  for(let j=N;j>1;){const q=r(j--);[o[j],o[q]]=[o[q],o[j]]}}
+ /* even gaps, but no finger space smaller than 44 px */
+ const {z,rows,hs}=best,out=[],share=(a,room)=>{const slim=a.map(()=>false);for(;;){const f=a.filter((_,i)=>!slim[i]),g=(room-44*(a.length-f.length)-sum(f))/(f.length||1),k=a.findIndex((v,i)=>!slim[i]&&v+g<44);if(k<0||f.length<2)return a.map((v,i)=>slim[i]?44:v+g);slim[k]=true}};
+ const tall=share(hs.map(h=>h*z),H-4);let y=2;rows.forEach((q,j)=>{const span=share(q.map(i=>wd[i]*z),W-4);let x=2;q.forEach((i,k)=>{const w=wd[i]*z,h=hi[i]*z;out[i]={x:x+(span[k]-w)/2,y:y+(tall[j]-h)/2,z:z/C,box:[x,y,x+span[k],y+tall[j]]};x+=span[k]});y+=tall[j]});return out}
+function layout(){const t=$('table'),W=t.clientWidth,H=t.clientHeight;if(W<50||H<80)return false;D=Math.min(devicePixelRatio||1,3);const th=Math.round(H*(H<440?.345:.36)),room=H-th-12;
+ C=Math.floor(Math.min((W-EDGE*2-10)/G.w,(room-EDGE*2-8)/G.h,78));bx=Math.round((W-G.w*C)/2);by=Math.round((room-G.h*C)/2)+2;
+ const y=$('tray').style;y.left='8px';top=room+4;y.top=top+'px';y.width=W-16+'px';y.height=th+'px';home=pack(W-32,th-16).map(h=>({...h,x:h.x+16,y:h.y+room+12,box:h.box.map((v,i)=>v+(i%2?room+12:16))}));
+ $('over').setAttribute('width',W);$('over').setAttribute('height',H);return true}
+/* everything again, after a new level or a change of size */
+function build(){if(!layout())return;els.forEach(e=>e.remove());base();els=G.p.map((_,i)=>sew(i));$('table').append(...els);draw();void $('table').offsetWidth;els.forEach(e=>e.classList.remove('now'));if(busy)finished(1)}
+const put=(i,x,y,z=1)=>{els[i].style.transform=`translate(${x-PAD*z}px,${y-PAD*z}px) scale(${z})`;els[i].style.setProperty('--k',1/z)};
+const spotXY=at=>[bx+at%G.w*C,by+(at/G.w|0)*C];
+function trace(id,i,at){const e=$(id);e.style.display=at===null?'none':'';if(at!==null){e.setAttribute('d',edge(G.p[i],C,2,C*.16));const [x,y]=spotXY(at);e.setAttribute('transform',`translate(${x} ${y})`)}}
+function draw(){paint(Math.floor((busy?S.n-1:S.n)/3)%SCENES.length);$('title').textContent='Level '+(busy?S.n:S.n+1);
+ els.forEach((e,i)=>{if(drag&&drag.on&&drag.i===i)return;e.classList.toggle('pick',pick===i);e.classList.remove('air');e.style.zIndex=pick===i?120:G.at[i]<0?20:10;if(G.at[i]<0)put(i,home[i].x,home[i].y,home[i].z);else put(i,...spotXY(G.at[i]))});
+ trace('spot',tip&&tip.i,tip?tip.at:null);if(!drag)trace('land',0,null);$('undo').disabled=busy||!S.hist.length;$('hint').disabled=busy;$('clear').disabled=busy||G.at.every(a=>a<0)}
+
+/* ---------- Play ---------- */
+const left=()=>G.at.filter(a=>a<0).length;
+const remember=()=>{S.hist.push([...G.at]);if(S.hist.length>300)S.hist.shift()};
+function set(i,at){pick=tip=null;if(G.at[i]!==at){remember();G.at[i]=at;tone(at<0?330:392);const n=left();say(at<0?'Back in the basket.':n===1?'One piece left.':n?n+' pieces left.':'')}
+ if(!left())return win();save();draw()}
+/* The nearest place where the piece fits, if it is close to where she is holding it */
+function near(i,x,y){let best=null,d=.85;const fx=(x-bx)/C,fy=(y-by)/C;for(let Y=Math.max(0,Math.floor(fy));Y<=fy+1&&Y<G.h;Y++)for(let X=Math.max(0,Math.floor(fx));X<=fx+1&&X<G.w;X++){const q=Math.hypot(X-fx,Y-fy);if(q<d&&Quilt.fits(G,i,Y*G.w+X)){d=q;best=Y*G.w+X}}return best}
+/* Tapping a square: the glowing hint first, then the place that puts the middle of the piece on that square, or as close to it as fits */
+function aim(i,x,y){if(tip&&tip.i===i&&Quilt.cover(G,i,tip.at).includes(y*G.w+x))return tip.at;const p=G.p[i],mx=p.reduce((a,c)=>a+c[0],0)/p.length,my=p.reduce((a,c)=>a+c[1],0)/p.length,far=c=>Math.hypot(c[0]-mx,c[1]-my);
+ return p.slice().sort((a,b)=>far(a)-far(b)).map(([a,b])=>x-a<0||y-b<0?-1:(y-b)*G.w+x-a).find(at=>at>=0&&Quilt.fits(G,i,at))??null}
+/* what is under the finger: a quilt square, a piece, the tray */
+function under(e){const r=$('table').getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,X=Math.floor((x-bx)/C),Y=Math.floor((y-by)/C),o={x,y,X,Y,cell:null,i:null,tray:y>top};
+ if(X>=0&&Y>=0&&X<G.w&&Y<G.h&&G.m[Y*G.w+X]==='1'){o.cell=Y*G.w+X;const b=Quilt.board(G)[o.cell];if(b>=0)o.i=b}
+ else if(o.tray){const i=home.findIndex((h,j)=>G.at[j]<0&&x>=h.box[0]&&x<=h.box[2]&&y>=h.box[1]&&y<=h.box[3]);if(i>=0)o.i=i}return o}
+function tap(o){
+ if(pick!==null&&o.i===pick){pick=tip=null;say('');return draw()}
+ if(o.i!==null){pick=o.i;tip=null;tone(392);say(G.at[pick]<0?'Now tap a square on the quilt.':'Tap a new square, or the basket.');return draw()}
+ if(o.cell!==null){if(pick===null)return say('Tap a piece below first.');const at=aim(pick,o.X,o.Y);if(at===null){tone(294);return say('It does not fit there.')}return set(pick,at)}
+ if(pick!==null){if(o.tray&&G.at[pick]>=0)return set(pick,-1);pick=tip=null;say('');draw()}}
+const T=$('table');
+T.onpointerdown=e=>{if(busy||drag||!e.isPrimary)return;const o=under(e);drag={o,i:o.i,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,mouse:e.pointerType==='mouse'};try{T.setPointerCapture(e.pointerId)}catch(x){}};
+/* Under a finger the piece floats a little higher, so she can see it. It keeps hold of the same part of the cloth she touched. */
+function lift(d){const [x,y,z]=G.at[d.i]<0?[home[d.i].x,home[d.i].y,home[d.i].z]:[...spotXY(G.at[d.i]),1],p=G.p[d.i],cl=(v,m)=>Math.max(0,Math.min(m*C,v/z));d.on=true;pick=null;d.gx=cl(d.o.x-x,wide(p));d.gy=cl(d.o.y-y,high(p));d.up=d.mouse?0:44;
+ if(tip&&tip.i!==d.i)tip=null;const c=els[d.i];draw();c.classList.remove('pick');c.classList.add('air');c.style.zIndex=250;c.style.transition=calm?'none':'transform .07s linear';say('')}
+T.onpointermove=e=>{const d=drag;if(!d||e.pointerId!==d.id||d.i===null)return;if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)return;lift(d)}
+ d.px=d.o.x+e.clientX-d.x-d.gx;d.py=d.o.y+e.clientY-d.y-d.gy-d.up;put(d.i,d.px,d.py);const at=near(d.i,d.px,d.py);if(at!==d.at||at===null){d.at=at;trace('land',d.i,at)}};
+const drop=e=>{const d=drag;if(!d||e.pointerId!==d.id)return;drag=null;if(!d.on){if(e.type==='pointerup')tap(d.o);return}
+ els[d.i].style.transition='';if(e.type!=='pointerup')return draw();
+ const p=G.p[d.i],mx=d.px+wide(p)*C/2,my=d.py+high(p)*C/2,over=mx>bx-6&&mx<bx+G.w*C+6&&my>by-6&&my<by+G.h*C+6;
+ /* on the quilt but in the way of something: it goes back where it was. Off the quilt: into the tray. */
+ if(d.at!==null)set(d.i,d.at);else if(over){tone(294);say('It does not fit there.');draw()}else{if(G.at[d.i]<0)say('');set(d.i,-1)}};
+T.onpointerup=drop;T.onpointercancel=drop;
+
+/* ---------- Help ---------- */
+function hint(){if(busy||drag)return;
+ if(tip&&G.at[tip.i]<0){return set(tip.i,tip.at)}
+ const way=Quilt.finish(G)[0];if(!way){const w=Quilt.wrong(G,S.hist.length?order():[]);pick=w.length===1?w[0]:null;tip=null;draw();const one=w.length===1;
+  return sheet(`<h2>Almost</h2><p>${one?'One piece is':w.length+' pieces are'} in the way of the others. Shall I take ${one?'it':'them'} back for you?</p>`,[['Yes, please',()=>{remember();w.forEach(i=>G.at[i]=-1);pick=null;save();tone(330);say('Now it can all fit.');draw()}],['I’ll keep trying',()=>{pick=null;say('');draw()}]])}
+ /* the piece she has chosen, or the one that sits most snugly against the edges and the pieces already there */
+ const b=Quilt.board(G),snug=i=>{const o=Quilt.cover(G,i,way[i]);let n=0,t=0;for(const c of o)for(const [q,ok] of[[c-1,c%G.w],[c+1,(c+1)%G.w],[c-G.w,c>=G.w],[c+G.w,c+G.w<b.length]]){if(ok&&o.includes(q))continue;t++;if(!ok||b[q]!==-1)n++}return n/t+o.length*.02};
+ const i=pick!==null&&G.at[pick]<0?pick:G.at.map((a,j)=>j).filter(j=>G.at[j]<0).sort((a,c)=>snug(c)-snug(a))[0];pick=i;tip={i,at:way[i]};tone(440);say('It goes in the glowing spot.');draw()}
+/* pieces in the order she put them on, oldest first */
+function order(){const o=[];[...S.hist,G.at].forEach((a,k,all)=>{if(k)a.forEach((v,i)=>{if(v!==all[k-1][i]){const j=o.indexOf(i);if(j>=0)o.splice(j,1);o.push(i)}})});return o}
+function undo(){if(busy||drag||!S.hist.length)return;G.at=S.hist.pop();pick=tip=null;say('');tone(330);save();draw()}
+function clear(){if(busy||drag||G.at.every(a=>a<0))return;remember();G.at=G.at.map(()=>-1);pick=tip=null;say('');tone(392,330);save();draw()}
+
+/* ---------- A finished quilt: stitching and a border run around it, then the verse ---------- */
+let art=null;
+function finished(t){const e=$('fin'),m=EDGE+14,w=G.w*C+m*2,h=G.h*C+m*2;
+ if(t===1||!art){const q=squares();art=document.createElement('canvas');art.width=w*D;art.height=h*D;const c=art.getContext('2d');c.scale(D,D);c.translate(m,m);
+  /* the border: a band of cloth around the outside, cut out over the pieces */
+  const out=new Path2D(edge(q,C,-EDGE-1,13)),inn=new Path2D(edge(q,C,0,4)),k=[7,1,8,6][(S.n-1)%4];c.save();c.fillStyle=fabric(c,k,30);c.fill(out);c.strokeStyle='rgba(20,10,40,.5)';c.lineWidth=3;c.stroke(out);c.globalCompositeOperation='destination-out';c.fill(inn);c.restore();c.lineWidth=2;c.strokeStyle='#fffaf0';c.stroke(inn);
+  /* quilting stitches: a curved petal across each square, joining into rings */
+  c.save();c.clip(inn);c.lineCap='round';for(const [col,o] of[['rgba(20,10,40,.5)',1.2],['#fffdf4',0]]){c.strokeStyle=col;c.lineWidth=2.1;c.setLineDash([5,4.4]);for(const [x,y] of q){c.save();c.translate((x+.5)*C+o*.5,(y+.5)*C+o);if((x+y)%2)c.rotate(1.5708);c.beginPath();c.moveTo(-C/2,-C/2);c.quadraticCurveTo(C*.34,-C*.34,C/2,C/2);c.moveTo(-C/2,-C/2);c.quadraticCurveTo(-C*.34,C*.34,C/2,C/2);c.stroke();c.restore()}}c.restore()}
+ e.hidden=false;e.width=w*D;e.height=h*D;e.style.width=w+'px';e.style.height=h+'px';e.style.transform=`translate(${bx-m}px,${by-m}px)`;const c=e.getContext('2d'),x=w*D/2,y=h*D/2;
+ if(t<1){c.beginPath();c.moveTo(x,y);c.arc(x,y,x+y,-1.5708,-1.5708+6.2832*t);c.closePath();c.clip()}c.drawImage(art,0,0)}
+function win(){busy=true;const was=S.n;S.n++;S.g=null;S.hist=[];save();draw();tone(523,659,784,1047,1319);say('');const go=++fin;art=null;
+ const t0=performance.now(),long=calm?1:1500,step=()=>{if(go!==fin||!busy)return;const t=Math.min(1,(performance.now()-t0-220)/long);if(t>0)finished(t*t*(3-2*t)||.001);if(t<1)requestAnimationFrame(step);else{const r=T.getBoundingClientRect();for(const x of[.2,.5,.8])burst(innerWidth*x,r.top+by+G.h*C*.4,16,190);
+   setTimeout(()=>{if(go===fin&&busy)praise(was)},calm?500:1500)}};step()}
+function praise(n){const p=n%3,ve=VERSES[(Math.floor(n/3)+6)%VERSES.length],words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ sheet(`<h2>Lovely quilt!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:'Finish '+(2-p)+' more to complete the verse.'}</p>`,[['Next quilt',next],['Home',goHome]])}
+
+/* ---------- Levels and settings ---------- */
+function start(){fin++;busy=false;pick=tip=drag=art=null;$('fin').hidden=true;G=S.g;say('');build()}
+function next(){S.g=level(S.n);S.hist=[];save();start()}
+function settings(){if(busy||drag)return;sheet('<h2>Quilt Blocks</h2>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this level again',next],['Start over from level 1',sure]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+function sure(){sheet('<h2>Start over?</h2><p>This takes you back to level 1.</p>',[['No, keep my place',()=>{}],['Yes, start over',()=>{S.n=0;next()}]])}
+$('undo').onclick=undo;$('hint').onclick=hint;$('clear').onclick=clear;$('title').onclick=settings;$('back').onclick=()=>{if(!busy)save();goHome()};
+
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&whole(o.n,0,1e6)){S.n=o.n;S.sound=o.sound!==false;if(sane(o.g)){const {w,h,m,p,f,at}=o.g;S.g={w,h,m,p,f,at};S.hist=Array.isArray(o.hist)?o.hist.filter(a=>places(S.g,a)).slice(-300):[]}}}catch(e){}
+if(S.g)start();else next();
+if(!S.n&&G.at.every(a=>a<0))say('Slide each piece onto the quilt.');
+let size='';new ResizeObserver(()=>{const k=T.clientWidth+'x'+T.clientHeight;if(k===size)return;size=k;if(drag){const c=els[drag.i];if(c)c.style.transition='';drag=null}art=null;build()}).observe(T);
+window.GAME={get S(){return S},get G(){return G},get C(){return C},level,go(n){$('veil').hidden=true;S.n=n;next()},patch,
+ /* where to press for a piece, and where the finger must end for a piece to land at a spot */
+ from(i){const r=T.getBoundingClientRect(),[x,y,z]=G.at[i]<0?[home[i].x,home[i].y,home[i].z]:[...spotXY(G.at[i]),1],[a,b]=G.p[i][0];return[r.left+x+(a+.5)*C*z,r.top+y+(b+.5)*C*z]},
+ to(i,at){const r=T.getBoundingClientRect(),[x,y]=spotXY(at),[a,b]=G.p[i][0];return[r.left+x+(a+.5)*C,r.top+y+(b+.5)*C+44]},
+ square(c){const r=T.getBoundingClientRect(),[x,y]=spotXY(c);return[r.left+x+C/2,r.top+y+C/2]},home:i=>home[i]};
+}</script></body></html>

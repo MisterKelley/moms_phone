@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Verse Tiles</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+#mid{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden auto;padding:6px 10px 4px;--v:26px;--t:23px;--h:56px;--g:12px}
+#verse{background:linear-gradient(#fffef9,#faf0d8);color:var(--dark);border:3px solid #e9c987;border-radius:24px;padding:8px 12px 12px;text-align:center;box-shadow:0 5px 0 #cfae72,0 12px 22px rgba(5,35,45,.35);flex:none;margin:auto 0}
+#verse h1{font:700 21px/1.25 var(--round);color:#0f5a4c;margin-bottom:3px}
+#words{font-size:var(--v);line-height:1.62}#mid.tight #words{line-height:1.44}
+/* A missing word keeps its place as a soft ribbon, so nothing on the page jumps when it comes home */
+.gap{color:transparent;background:#e9d9ae;border-bottom:3px solid #a9843c;border-radius:7px 7px 2px 2px;padding:1px 5px;margin:0 1px;white-space:nowrap;transition:color .2s,background-color .2s}
+.gap.next{background:#fff3b8;outline:3px solid #f4633f;outline-offset:-3px;border-bottom-color:transparent}
+.gap.in{color:#0f5a4c;background:#d9efe3;border-bottom-color:#1c7d6c}
+#verse.all .gap{background:#ffe9a3;border-bottom-color:transparent;color:var(--dark)}
+#tray{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--g) 10px;flex:none;margin:auto 0;padding-top:6px}
+.tile{position:relative;min-height:var(--h);min-width:64px;max-width:100%;padding:2px 14px 0;border-radius:16px;font:700 var(--t)/1.1 "Atkinson Hyperlegible",Verdana,sans-serif;color:var(--dark);background:linear-gradient(#fffef9,#f3e6c8);box-shadow:0 5px 0 #cfae72,inset 0 2px 0 #fff,0 9px 14px rgba(5,35,45,.35);white-space:nowrap}
+#mid.tight #verse{padding:5px 10px 8px}#mid.tight #tray{column-gap:7px}#mid.tight .gap{padding:0 5px;border-bottom-width:2px}#mid.tight .tile{padding:1px 10px 0}
+.tile:active{transform:translateY(3px)}
+/* the empty seat a tile leaves behind */
+.tile.out{color:transparent;background:rgba(9,48,46,.34);box-shadow:inset 0 0 0 2px rgba(255,253,244,.5)}
+.tile.no{animation:shake .16s 3}
+.fly{position:fixed;z-index:800;pointer-events:none;display:grid;place-items:center;margin:0}
+#tools{grid-template-columns:1fr 1fr;max-width:380px}
+#kept{max-height:52vh;overflow:auto;text-align:left;display:grid;gap:12px}#kept p{border-top:2px solid #e6d5ab;padding-top:10px;font-size:20px}#kept b{color:#0f5a4c}
+@media (max-height:640px){#sheet{gap:12px;padding:16px 16px 20px}#sheet h2{font-size:30px}#sheet .big{min-height:56px}header{padding-top:6px}#tools{padding-bottom:12px}#tools button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}#tools svg{width:28px;height:28px}#msg{font-size:18px}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="mid"><div id="verse"><h1></h1><div id="words"></div></div><div id="tray"></div></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="kbtn"><svg viewBox="0 0 32 32"><path d="M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2zM16 8v19"/></svg>My verses</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="verses.js"></script>
+<script>{
+/* n: levels finished. seen: finished verses by reference, newest first.
+   g: this level {r: reference, t: the verse, s: gaps as [first word, word after the last], o: which gap each tile was made for,
+   p: which tile sits in each gap (-1 for none), at: the gap to fill next} */
+const KEY='verse-tiles-1',N=TILED.length;let S={n:0,seen:[],g:null,sound:true},busy=false,turn=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const plain=v=>v[1].replace(/[\/|]/g,' '),BY=new Map(TILED.map(v=>[v[0],plain(v)]));
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+/* ---------- What a tile says: no commas or stops, and capitals only on words that always have them, so nothing hints at its place ---------- */
+const ALWAYS=/^(LORD|Lord|God|Jesus|Christ|JEHOVAH|I|O|Father|Son|Saviour|David|Thomas|Jerusalem|Almighty)(’s)?$/,TITLE=/^(Holy|Ghost|Spirit|High|Wonderful|Counsellor|Prince|Peace)$/;
+const bare=w=>w.replace(/^[^\w]+|[^\w]+$/g,'');
+const word=(ws,i)=>{const w=bare(ws[i]);return ALWAYS.test(w)||TITLE.test(w)&&i&&!/[.?!]$/.test(ws[i-1])?w:w.toLowerCase()};
+const label=(g,k)=>{const ws=g.t.split(' '),[a,b]=g.s[k];return Array.from({length:b-a},(_,i)=>word(ws,a+i)).join(' ')};
+const same=(g,a,b)=>label(g,a).toLowerCase()===label(g,b).toLowerCase();
+
+/* ---------- Making a level: 3, 4, then 5 words missing, then the second half, then the whole verse. Each time round is two steps on. ---------- */
+const PLAIN=new Set('the and that this which with unto upon from into for but not his her him thy thee thou shall shalt will hath have had them they their are was were who whom whose when where there these those than then she our your you all any nor neither also even such being been because before after through every let may might doth said saith saying what whatsoever how were whither one own mine thine its lo yea'.split(' '));
+const first=n=>{const v=n%N;return v<20?0:v<45?1:v<69?2:v<107?3:4},step=n=>first(n)+2*Math.floor(n/N);
+function cut(v,fine){let a=0;return v[1].split(fine?/[\/|]/:'/').map(c=>{const b=a+c.split(/[ |]/).length;return[a,a=b]})}
+function make(n){const v=TILED[n%N],t=plain(v),ws=t.split(' '),k=step(n);let s;
+ if(k<3){const pick=min=>mix(ws.map((w,i)=>i).filter(i=>{const w=bare(ws[i]);return w.length>=min&&!PLAIN.has(w.toLowerCase())}));
+  /* spread out where possible: no two missing words side by side, and no word twice */
+  s=[];for(const near of[1,0])for(const i of pick(near?4:2))if(s.length<k+3&&!s.some(j=>Math.abs(i-j)<=near||bare(ws[i]).toLowerCase()===bare(ws[j]).toLowerCase()))s.push(i);
+  for(const i of mix(ws.map((w,i)=>i)))if(s.length<3&&!s.includes(i))s.push(i);s=s.sort((a,b)=>a-b).map(i=>[i,i+1])}
+ else{/* never more than nine tiles, or more words than fit on a small phone: a long verse keeps its opening words */
+  const long=q=>q.reduce((m,[a,b])=>m+ws.slice(a,b).join(' ').length+3,0),trim=q=>{while(q.length>9||q.length>4&&long(q)>ROOM)q=q.slice(1);return q};
+  s=cut(v);if(k===3)s=s.slice(-Math.min(5,Math.max(3,Math.ceil(s.length/2))));s=trim(s);
+  /* smaller tiles in later rounds, unless that would leave more of the verse showing */
+  if(k>5||s.length<3){const f=trim(cut(v,true));if(f[0][0]<=s[0][0])s=f}}
+ return lay({r:v[0],t},s)}
+/* Tiles in a fresh order, never lying ready one after another */
+function lay(g,s){g.s=s;g.p=s.map(()=>-1);g.at=0;g.o=s.map((_,i)=>i);do mix(g.o);while(s.length>2&&(g.o[0]===0||g.o.filter((q,i)=>i&&q===g.o[i-1]+1).length>s.length/3));return g}
+const ROOM=150;
+function sound(g){if(!g||BY.get(g.r)!==g.t||!Array.isArray(g.s)||!Array.isArray(g.o)||!Array.isArray(g.p))return false;const m=g.s.length,ws=g.t.split(' ').length;let e=0;
+ return m>1&&m<10&&g.o.length===m&&g.p.length===m&&g.s.every(q=>{const fine=Array.isArray(q)&&q.length===2&&q.every(Number.isInteger)&&q[0]>=e&&q[1]>q[0]&&q[1]<=ws;e=fine?q[1]:1e9;return fine})
+  &&new Set(g.o).size===m&&g.o.every(i=>Number.isInteger(i)&&i>=0&&i<m)&&g.p.every((t,k)=>t===-1||Number.isInteger(t)&&t>=0&&t<m&&same(g,g.o[t],k))
+  &&new Set(g.p.filter(t=>t>=0)).size===g.p.filter(t=>t>=0).length&&Number.isInteger(g.at)&&g.at>=0&&g.at<m&&(done(g)||g.p[g.at]<0)}
+const done=g=>g.p.every(t=>t>=0);
+
+/* ---------- Drawing ---------- */
+const gaps=()=>[...document.querySelectorAll('.gap')],tiles=()=>[...document.querySelectorAll('.tile')];
+function draw(){const g=S.g,ws=g.t.split(' ');paint(Math.floor(S.n/3)%SCENES.length);turn++;document.querySelectorAll('.fly').forEach(e=>e.remove());
+ $('title').textContent='Level '+(S.n+1);$('kbtn').disabled=!S.seen.length;$('verse').firstElementChild.textContent=g.r;
+ let h='',i=0;const core=(a,b)=>{const t=ws.slice(a,b).join(' ');return t.match(/^([^\w]*)(.*?)([^\w]*)$/)};
+ g.s.forEach(([a,b],k)=>{h+=ws.slice(i,a).join(' ')+(a>i?' ':'');const [,x,t,y]=core(a,b);h+=`${x}<span class="gap" data-k="${k}">${t}</span>${y} `;i=b});h+=ws.slice(i).join(' ');$('words').innerHTML=h;
+ tray();marks();fit()}
+function tray(){const g=S.g;$('tray').innerHTML=g.o.map((k,j)=>`<button class="tile" data-j="${j}">${label(g,k)}</button>`).join('');
+ $('tray').querySelectorAll('.tile').forEach(e=>e.onclick=()=>tap(+e.dataset.j))}
+function marks(){const g=S.g,all=done(g);$('verse').className=all?'all':'';
+ gaps().forEach((e,k)=>{const on=g.p[k]>=0;e.className='gap'+(on?' in':k===g.at?' next':'');e.setAttribute('aria-label',on?e.textContent:k===g.at?'next blank':'blank')});
+ tiles().forEach((e,j)=>{const out=g.p.includes(j);e.classList.toggle('out',out);e.disabled=out})}
+/* The largest lettering that fits, with each missing phrase whole on one line; never below 19px */
+function fit(){const m=$('mid'),w=$('words'),q=(k,x)=>m.style.setProperty(k,x+'px');m.className='';for(let v=30;v>=19;v--){const f=(v-19)/11;q('--v',v);q('--t',Math.round(20+f*6));q('--h',Math.round(45+f*17));q('--g',Math.round(9+f*7));
+  if(w.scrollWidth<=w.clientWidth&&$('verse').offsetHeight+$('tray').offsetHeight+22+f*30<=m.clientHeight-10)return v}m.className='tight';q('--t',19);q('--h',44);q('--g',8);return $('verse').offsetHeight+$('tray').offsetHeight+18<=m.clientHeight-10?18:0}
+/* Before a level begins: try a few orders and keep the one that packs into the largest lettering.
+   If a very small screen has no room at all, the verse keeps a few more of its opening words. */
+function settle(){const g=S.g;if(g.p.some(t=>t>=0))return;let best=fit(),keep=g.o,s=g.s;
+ for(let i=0;best<24&&i<6||!best&&i<40;i++){if(!best&&i%6===5&&s.length>3)s=s.slice(1);lay(g,s);best?tray():draw();const f=fit();if(f>best){best=f;keep=g.o}else if(best)g.o=keep}
+ draw();save()}
+
+/* ---------- Play ---------- */
+/* A copy of the tile glides between the tray and the verse; the game itself has already moved on, so quick taps are safe */
+function glide(from,to,text,end){const t=turn,a=from.getBoundingClientRect(),b=(to.getClientRects()[0]||a);if(calm){end();return}const e=document.createElement('div');e.className='tile fly';e.textContent=text;
+ const W=Math.max(a.width,64),H=Math.min(a.height,56),put=(r,s,o)=>({transform:`translate(${r.left+r.width/2-W/2}px,${r.top+r.height/2-H/2}px) scale(${s})`,opacity:o});e.style.cssText=`left:0;top:0;width:${W}px;height:${H}px;min-height:0`;document.body.append(e);
+ const back=to.classList.contains('tile');e.animate([put(a,back?.8:1,1),put(b,back?1:.85,.9)],{duration:340,easing:'cubic-bezier(.3,.7,.3,1)'}).onfinish=()=>{e.remove();if(t===turn)end()}}
+function place(j){const g=S.g,k=g.at,el=gaps()[k],tl=tiles()[j];g.p[k]=j;const m=g.s.length;if(!done(g))while(g.p[g.at]>=0)g.at=(g.at+1)%m;save();
+ const all=done(g);if(all)busy=true;glide(tl,el,tl.textContent,()=>{el.style.color='';tone(...(all?[659]:[523,659]));const r=el.getClientRects()[0];if(r)burst(r.left+r.width/2,r.top+r.height/2,6,50)});
+ marks();if(!calm)el.style.color='transparent';say('');if(all){$('verse').className='';setTimeout(()=>{$('verse').className='all'},calm?0:360);setTimeout(win,calm?700:1500)}}
+function tap(j){const g=S.g;if(busy||g.p.includes(j))return;if(same(g,g.o[j],g.at))return place(j);
+ const e=tiles()[j];e.classList.remove('no');void e.offsetWidth;e.classList.add('no');tone(294);say(g.s.some(([a,b])=>b-a>1)?'Not yet. Another tile comes first.':'Not in this spot. Try another.')}
+function back(k){const g=S.g,j=g.p[k];if(j<0)return;g.p[k]=-1;g.at=k;save();const el=gaps()[k],t=tiles()[j];tone(392);say('');marks();if(!calm){t.classList.add('out');glide(el,t,t.textContent,()=>marks())}}
+/* Words are small to touch, so the nearest gap within reach is the one she meant */
+$('verse').onclick=e=>{if(busy)return;let far=22,hit=-1;gaps().forEach((q,k)=>{for(const r of q.getClientRects()){const d=Math.hypot(Math.max(r.left-e.clientX,0,e.clientX-r.right),Math.max(r.top-e.clientY,0,e.clientY-r.bottom));if(d<far){far=d;hit=k}}});
+ if(hit<0)return;if(S.g.p[hit]>=0)back(hit);else if(hit!==S.g.at){S.g.at=hit;save();tone(392);say('');marks()}};
+function hint(){if(busy)return;const g=S.g;const j=g.o.findIndex((q,i)=>!g.p.includes(i)&&same(g,q,g.at));if(j>=0)place(j)}
+
+/* ---------- Finishing, and moving on ---------- */
+const deal=()=>{S.g=make(S.n);save()};
+function open(){busy=false;say('');draw();settle();const n=S.n,k=n%N;if(!n)say('Tap the word that comes next.');else if(n<N&&k===69)say('Now the tiles are short phrases.');else if(n===107)say('Now build the whole verse.');else if(!k)say('Round again, with fewer words shown.')}
+function win(){const g=S.g;if(!done(g))return;const n=++S.n;S.seen=[g.r,...S.seen.filter(r=>r!==g.r)];deal();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190);
+ const size=g.t.length>200?21:g.t.length>130?23:26;
+ sheet(`<h2>${['Wonderful!','Beautiful!','Well done!'][n%3]}</h2><p class="verse" style="font-size:${size}px">${g.t}</p><p><b>${g.r}</b>, KJV</p>`+(n%N?n%3?'':`<p>Next stop: ${SCENES[n/3%SCENES.length].name}</p>`:`<p>You have finished all ${N} verses. Let’s enjoy them again.</p>`),[['Next verse',open],['Home',goHome]]);
+ const v=document.querySelector('#sheet .verse');for(let z=size;z>18&&$('sheet').offsetHeight>innerHeight-32;z--)v.style.fontSize=z-1+'px'}
+function kept(){if(busy||!S.seen.length)return;const m=S.seen.length;sheet(`<h2>My verses</h2><div id="kept" tabindex="-1">${S.seen.map(r=>`<p>${BY.get(r)}<br><b>${r}</b></p>`).join('')}</div>`,[['Back to my puzzle',()=>{}]]);$('kept').scrollTop=0}
+function settings(){if(busy)return;sheet('<h2>Verse Tiles</h2>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this level again',()=>{deal();open()}],['Start over from level 1',sure]]);$('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+function sure(){sheet('<h2>Start over?</h2><p>You will go back to level 1. My verses keeps everything you have finished.</p>',[['Keep my place',()=>{}],['Start over',()=>{S.n=0;deal();open()}]])}
+$('hint').onclick=hint;$('kbtn').onclick=kept;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* Anything odd in the saved game is left out; what is sound is kept */
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Number.isInteger(o.n)&&o.n>=0&&o.n<1e6){S.n=o.n;S.sound=o.sound!==false;S.seen=Array.isArray(o.seen)?[...new Set(o.seen)].filter(r=>BY.has(r)):TILED.slice(0,Math.min(o.n,N)).map(v=>v[0]).reverse();if(sound(o.g))S.g=o.g}}catch(e){}
+if(!S.g){deal();open()}else{draw();settle();if(!S.n&&S.g.p.every(t=>t<0))say('Tap the word that comes next.');if(done(S.g)){busy=true;setTimeout(win,900)}}
+const ro=new ResizeObserver(()=>{paint(Math.floor(S.n/3)%SCENES.length);fit()});ro.observe($('mid'));if(document.fonts)document.fonts.ready.then(fit);
+window.GAME={get S(){return S},make,sound,label,step,N,go(n){S.n=n;deal();open()},want:()=>S.g.o.findIndex((q,i)=>!S.g.p.includes(i)&&same(S.g,q,S.g.at))};
+}</script></body></html>

@@ -9,6 +9,8 @@ A simple home screen for an Android phone: a clock, big tiles for a few chosen a
 - `tools/jigsaw_pictures.py`: paints the jigsaw pictures. `tools/jigsaw_test.py` plays jigsaws and reports errors.
 - `tools/check_verses.py`: checks the word-search verses against a King James text. `tools/word_search_test.py` plays the word search and reports errors.
 - `content/games/coloring/pictures.js`: the coloring pictures. `tools/coloring_test.py` colors them and reports areas that are too small.
+- Each game has its own folder in `content/games/`, its own test in `tools/<game>_test.py`, and often a level maker or checker beside it. All games save under one localStorage key each. Never change a saved format or reorder levels without reading old saves.
+- Weather (Open-Meteo, National Weather Service alerts) and news use the town and pages chosen in Family settings. Those stay on the phone and must never be put in this repository.
 - `tools/autoplay_test.py`: plays 13 boards of each Garden Tiles game and reports errors.
 
 ## Change her tiles or games
@@ -16,7 +18,7 @@ A simple home screen for an Android phone: a clock, big tiles for a few chosen a
 2. Run `python tools/make_manifest.py`. Phones only update when the version it writes goes up.
 3. Push to `main`. Phones check when the home screen opens, at most every six hours, or from Family settings.
 
-Tile types: `app` (needs `package`), `game` (needs `page` and `icon`), `phone`, `messages`, `camera`. Add `"wide": true` for a full row. Apps that aren't installed are hidden and listed in Family settings.
+Tile types: `app` (needs `package`), `game` (needs `page` and `icon`), `phone`, `messages`, `camera`, `news` (hidden until news pages are chosen on the phone). Add `"wide": true` for a full row. Apps that aren't installed are hidden and listed in Family settings.
 
 ## Build
 `gradlew testDebugUnitTest assembleDebug` (JDK 17, Android SDK 36).

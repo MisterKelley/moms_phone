@@ -1,0 +1,672 @@
+# Bible Quiz questions. One per line:  reference|question|right answer|wrong|wrong|(wrong)|k=key words|x=first words~last words
+#   F reference|start of the verse|how it goes on|wrong...      "Finish the verse"
+#   B reference|words quoted|book|wrong...                       "Which book"
+# k: words that must stand in the verse, when the answer itself isn't worded the same way there.
+# x: the part of a long verse to show. Verse text is never typed here: check_bible_quiz.py takes it from the King James text.
+= 1
+F Genesis 1:1|In the beginning God created|the heaven and the earth|the light and the darkness|the land and the sea
+Genesis 1:3|What are the first words God speaks in the Bible?|Let there be light|Let us make man|Be fruitful, and multiply
+F Genesis 1:27|So God created man in his own|image|garden|time
+Genesis 2:2|On which day did God rest from all his work?|The seventh day|The sixth day|The first day
+Genesis 2:7|What did God use to form the first man?|The dust of the ground|The water of the sea|The branch of a tree
+Genesis 2:8|God planted a garden eastward. Where was it?|In Eden|In Canaan|In Egypt
+Genesis 2:22|What did God take from the man to make the first woman?|A rib|A hair|A tear
+Genesis 3:20|What name did Adam give his wife?|Eve|Sarah|Ruth
+Genesis 3:4|Which creature tempted Eve in the garden?|The serpent|The lion|The raven
+Genesis 4:8|Who killed Abel?|His brother Cain|His brother Seth|His father Adam
+Genesis 6:13-14|What did God tell Noah to build?|An ark|A tower|A temple
+Genesis 7:12|How long did the rain fall in the days of Noah?|Forty days and forty nights|Seven days and seven nights|Twelve days and twelve nights
+Genesis 8:11|What did the dove bring back to Noah?|An olive leaf|A bunch of grapes|A grain of corn
+Genesis 9:13|What did God set in the cloud as a sign of his promise to Noah?|A rainbow|A bright star|A pillar of fire|k=bow
+Genesis 11:9|Where did the LORD mix up the language of all the earth?|At Babel|At Nineveh|At Jericho|k=Babel confound language
+Genesis 19:26|Lot's wife looked back. What did she become?|A pillar of salt|A heap of stones|A cloud of smoke
+Genesis 21:3|What did Abraham name the son Sarah bore him?|Isaac|Jacob|Joseph
+Genesis 25:26|Who was Jacob's twin brother?|Esau|Laban|Benjamin
+Genesis 28:12|What did Jacob see in his dream, reaching up to heaven?|A ladder|A tree|A tower
+Genesis 37:3|What did Joseph's father make for him?|A coat of many colours|A crown of gold|A harp of cedar wood
+Genesis 37:28|Joseph's brothers sold him. Where was he taken?|Into Egypt|Into Babylon|Into Syria
+Exodus 2:3|What did the mother of Moses lay him in at the river's brink?|An ark of bulrushes|A manger|A clay jar
+Exodus 2:5|Who found the baby Moses by the river?|The daughter of Pharaoh|The wife of Potiphar|The queen of Sheba
+Exodus 3:2|What did Moses see that burned with fire but was not consumed?|A bush|A tent|A chariot
+Exodus 14:21|What happened when Moses stretched out his hand over the sea?|The waters were divided|The waters turned to ice|The waters turned to oil|x=and the LORD caused~divided.
+Exodus 16:31|What did Israel call the bread God sent in the wilderness?|Manna|Leaven|Barley
+F Exodus 20:8|Remember the sabbath day, to|keep it holy|prepare a feast|count the hours
+F Exodus 20:12|Honour thy father and thy|mother|brother|neighbour
+Exodus 31:18|What were the tables God gave Moses on mount Sinai made of?|Stone|Gold|Wood
+Joshua 6:20|What happened to the wall of Jericho when the people shouted?|It fell down flat|It burned to ashes|It sank into the river|k=wall fell down flat
+F Joshua 24:15|but as for me and my house, we will|serve the LORD|dwell in peace|build a city
+Judges 16:17|How did Samson say he could lose his strength?|By having his head shaved|By losing his sword|By drinking river water|k=shaven strength|x=if I be shaven~any other man.
+Judges 16:18|Which woman learned the secret of Samson's strength?|Delilah|Jezebel|Naomi
+F Ruth 1:16|thy people shall be my people, and thy God|my God|my shield|my king
+1 Samuel 16:11|What was young David doing when Samuel came to choose a king?|Keeping the sheep|Mending the nets|Baking bread|k=keepeth sheep
+1 Samuel 17:50|What did David use to defeat Goliath?|A sling and a stone|A bow and an arrow|A trumpet and a torch
+2 Chronicles 1:10|What did Solomon ask God to give him?|Wisdom and knowledge|Riches and honour|Long life and rest
+1 Kings 17:6|Which birds brought bread and flesh to Elijah?|Ravens|Doves|Eagles
+2 Kings 2:11|How did Elijah go up into heaven?|By a whirlwind|By a ladder|By an eagle's wings
+Esther 2:17|Who was made queen instead of Vashti?|Esther|Deborah|Abigail
+Daniel 6:16|Where was Daniel cast for praying to God?|Into the den of lions|Into the river|Into a deep well
+Daniel 3:26|Who came out of the burning fiery furnace unharmed?|Shadrach, Meshach, and Abed-nego|Peter, James, and John|Shem, Ham, and Japheth
+Jonah 1:17|What swallowed Jonah?|A great fish|A great serpent|A great lion
+F Psalms 23:1|The LORD is my shepherd; I shall not|want|sleep|speak
+F Psalms 23:4|Yea, though I walk through the valley of the shadow of death, I will|fear no evil|not turn back|sing a new song
+F Psalms 46:1|God is our refuge and strength, a very present help in|trouble|the morning|the harvest
+F Psalms 100:1|Make a joyful noise unto the LORD, all|ye lands|ye kings|ye angels
+F Psalms 118:24|This is the day which the LORD hath made; we will|rejoice and be glad in it|rest and be still in it|work and not be weary in it
+F Psalms 119:105|Thy word is a lamp unto my feet, and|a light unto my path|a staff unto my hand|a song unto my heart
+F Psalms 122:1|I was glad when they said unto me, Let us go into|the house of the LORD|the land of plenty|the palace of the king
+F Proverbs 3:5|Trust in the LORD with all thine heart; and lean not unto|thine own understanding|the wisdom of kings|the strength of horses
+F Proverbs 15:1|A soft answer turneth away|wrath|friends|sleep
+F Proverbs 22:6|Train up a child in the way he should go: and when he is old, he will|not depart from it|be a mighty king|have many children
+F Isaiah 40:31|they shall mount up with wings as|eagles|doves|angels
+Luke 1:26-27|What was the name of the angel God sent to Mary?|Gabriel|Michael|Samuel
+Matthew 2:1|In which town was Jesus born?|Bethlehem|Nazareth|Capernaum
+Luke 2:7|Where did Mary lay her newborn son?|In a manger|In a basket|In a little boat
+Luke 2:8|Who was out in the field at night when the angel told of Jesus' birth?|Shepherds|Fishermen|Soldiers
+F Luke 2:14|Glory to God in the highest, and on earth|peace, good will toward men|a new king for all nations|gladness in every house
+Matthew 2:2|What had the wise men seen in the east?|A star|A rainbow|An angel
+Matthew 2:11|What gifts did the wise men bring to Jesus?|Gold, frankincense, and myrrh|Silver, oil, and wine|Bread, honey, and figs
+Matthew 2:13|Where did the angel tell Joseph to flee with Mary and the young child?|Into Egypt|Into Rome|Into Syria
+Luke 2:46|Where did Mary and Joseph find Jesus when he was twelve?|In the temple|In a fishing boat|In the marketplace
+Matthew 3:13|Who baptized Jesus?|John the Baptist|Simon Peter|Andrew|k=John baptized
+Matthew 3:16|The Spirit of God came down on Jesus like what?|Like a dove|Like an eagle|Like a lamb
+F Matthew 4:4|Man shall not live by|bread alone|gold alone|water alone
+Matthew 4:18|What work did Simon Peter and Andrew do?|They were fishermen|They were carpenters|They were shepherds|k=fishers net
+F Matthew 5:13|Ye are the salt of the|earth|sea|table
+F Matthew 5:14|Ye are the light of the|world|sun|temple
+F Matthew 6:9|Our Father which art in heaven, Hallowed be|thy name|thy house|thy throne
+F Matthew 6:11|Give us this day our|daily bread|daily work|daily rest
+F Matthew 7:7|Ask, and it shall be given you; seek, and ye shall|find|rest|sing
+F Matthew 7:12|all things whatsoever ye would that men should do to you, do ye even so to|them|yourselves|your friends
+Matthew 7:24|Where did the wise man build his house?|Upon a rock|Upon the sand|Upon a river
+F Matthew 11:28|Come unto me, all ye that labour and are heavy laden, and I will give you|rest|gold|bread
+F Matthew 19:14|Suffer little children, and forbid them not, to|come unto me|sing for joy|play in the fields
+John 2:9|At the marriage in Cana, what did Jesus turn water into?|Wine|Oil|Honey
+Matthew 14:19|What did Jesus bless to feed the five thousand?|Five loaves and two fishes|Three loaves and one fish|Ten loaves and four fishes
+Matthew 14:25|How did Jesus come to his disciples' ship in the night?|Walking on the sea|Riding in a small boat|Swimming from the shore
+Mark 4:39|What did Jesus say to calm the sea?|Peace, be still|Let there be light|Sleep on now
+Luke 10:33|Who stopped to help the man wounded by thieves?|A Samaritan|A priest|A Levite
+Luke 19:2-4|Which man, little of stature, climbed a tree to see Jesus?|Zacchaeus|Nicodemus|Bartimaeus|k=Zacchaeus climbed tree|x=And, behold~Zacchaeus,+And he ran~to see him:
+Luke 15:20|What did the father do when he saw his lost son coming home?|He ran and kissed him|He shut the door|He sent him to the field|k=ran kissed|x=But when he was yet~kissed him.
+John 11:43|Whom did Jesus call out of the grave, saying, "come forth"?|Lazarus|Stephen|Zacchaeus
+John 11:35|What are the only words in John 11:35?|Jesus wept|Jesus prayed|Jesus slept
+F John 3:16|For God so loved the world, that he gave|his only begotten Son|his holy commandments|his mighty angels
+F John 14:6|I am the way, the truth, and|the life|the law|the temple
+F John 14:2|In my Father's house are many|mansions|servants|gardens
+John 12:14|What did Jesus ride as the people met him with palm branches?|A young donkey|A white horse|A tall camel|k=young ass
+Matthew 26:15|For how many pieces of silver did Judas betray Jesus?|Thirty|Twelve|Fifty
+Matthew 26:34|How many times did Jesus say Peter would deny him before the cock crowed?|Three|Two|Seven|k=thrice
+John 19:2|What was the crown the soldiers put on Jesus made of?|Thorns|Gold|Olive leaves
+Matthew 27:33|What was the name of the place where Jesus was crucified?|Golgotha|Gethsemane|Bethany
+Matthew 28:2|Who rolled back the stone from the door of Jesus' tomb?|The angel of the Lord|Simon Peter|A Roman soldier
+John 20:24-25|Which disciple would not believe until he saw the print of the nails?|Thomas|Philip|Andrew|x=But Thomas~Didymus,+Except I shall~not believe.
+Acts 9:3-4|Who saw a great light on the way to Damascus?|Saul|Peter|Silas
+F 1 Corinthians 13:13|And now abideth faith, hope, charity, these three; but the greatest of these is|charity|faith|hope
+F Galatians 5:22|But the fruit of the Spirit is|love, joy, peace|gold, silver, pearls|grapes, figs, olives
+F Philippians 4:13|I can do all things through|Christ which strengtheneth me|patience and hard work|the wisdom of my fathers
+F Romans 8:28|all things work together for good to them that|love God|seek riches|sleep long
+F Ephesians 2:8|For by grace are ye saved through|faith|riches|sacrifice
+F Hebrews 11:1|Now faith is the substance of things|hoped for|long forgotten|bought and sold
+F 1 John 4:8|He that loveth not knoweth not God; for God is|love|hidden|far away
+Revelation 22:21|What is the last word in the Bible?|Amen|Selah|Alleluia
+1 Samuel 16:13|Who poured the oil on young David to make him king?|Samuel|Moses|Elijah
+= 2
+Genesis 1:5|What did God call the light?|Day|Morning|Heaven|Glory
+Genesis 1:10|What did God call the dry land?|Earth|Eden|Canaan|Heaven
+Genesis 1:16|What did God make to rule the night?|The lesser light|The greater light|The clouds|The north wind
+Genesis 2:17|Of which tree did God tell Adam not to eat?|The tree of the knowledge of good and evil|The tree of life|The fig tree|The olive tree
+Genesis 3:7|What did Adam and Eve sew together to cover themselves?|Fig leaves|Lamb skins|Palm leaves|Vine leaves
+Genesis 3:12|Who told God, "she gave me of the tree, and I did eat"?|Adam|Cain|Noah|Abel|k=man
+Genesis 4:2|What work did Abel do?|He kept sheep|He tilled the ground|He built cities|He played the harp|k=keeper sheep
+Genesis 4:9|Who said, "Am I my brother's keeper?"|Cain|Abel|Esau|Joseph
+Genesis 6:10|Who were the three sons of Noah?|Shem, Ham, and Japheth|Cain, Abel, and Seth|Reuben, Simeon, and Levi|Peter, James, and John
+Genesis 5:27|How old was Methuselah when he died?|Nine hundred sixty and nine years|Seven hundred and seven years|An hundred and twenty years|Three hundred and ten years
+Genesis 8:4|On which mountains did the ark come to rest?|The mountains of Ararat|The mountains of Gilead|The mountains of Lebanon|The mountains of Moab
+Genesis 12:1|What did the LORD tell Abram to leave?|His country and his kindred|His flocks and his herds|His silver and his gold|His sword and his shield
+Genesis 17:5|What new name did God give Abram?|Abraham|Israel|Isaac|Melchizedek
+Genesis 17:15|What new name did God give Sarai?|Sarah|Rebekah|Rachel|Hannah
+Genesis 21:6|Who said, "God hath made me to laugh"?|Sarah|Hagar|Rebekah|Leah
+Genesis 22:13|What did Abraham offer in place of his son Isaac?|A ram|A dove|A goat|A bullock
+Genesis 24:67|Who became the wife of Isaac?|Rebekah|Rachel|Leah|Keturah
+Genesis 25:34|What did Esau eat after he sold Jacob his birthright?|Bread and pottage of lentiles|Fish and honey|Roast lamb and herbs|Figs and raisins
+Genesis 29:20|How long did Jacob serve for Rachel, though it seemed but a few days?|Seven years|Two years|Twelve years|Three years
+Genesis 32:28|What new name was given to Jacob?|Israel|Abraham|Judah|Ephraim
+Genesis 41:29-30|Joseph told Pharaoh that seven years of plenty would be followed by what?|Seven years of famine|Seven years of rain|Seven years of war|Seven years of peace
+Genesis 41:42|What did Pharaoh put on Joseph's hand?|His ring|His glove|A silver cup|A scarlet thread
+Genesis 44:12|In whose sack was Joseph's cup found?|Benjamin's|Reuben's|Judah's|Simeon's
+Genesis 45:3|Who told his brothers, "doth my father yet live"?|Joseph|Moses|Isaac|Gideon
+Exodus 3:14|What name did God give when Moses asked his name?|I AM THAT I AM|KING OF KINGS|LORD OF THE SEA|THE MORNING STAR
+Exodus 4:14|What was the name of Moses' brother?|Aaron|Joshua|Caleb|Eleazar
+Exodus 4:3|What did Moses' rod become when he cast it on the ground?|A serpent|A branch with leaves|A flame of fire|A sword
+Exodus 7:20|What did the waters of the river turn into before Pharaoh?|Blood|Wine|Ice|Sand
+Exodus 8:6|What came up and covered the land of Egypt when Aaron stretched out his hand?|Frogs|Fish|Serpents|Ravens
+Exodus 12:7|What was put on the door posts at the first passover?|The blood of the lamb|A scarlet cord|Holy oil|Branches of palm|k=blood
+Exodus 13:21|What did the LORD go before Israel in by night?|A pillar of fire|A chariot of gold|A bright star|A pillar of salt
+Exodus 15:20|Who took a timbrel and led the women in dancing after the sea was crossed?|Miriam|Zipporah|Deborah|Hannah
+Exodus 17:6|What did Moses strike so the people could drink?|The rock|The river|The palm tree|The ground
+Exodus 32:4|What did Aaron make while Moses was on the mountain?|A golden calf|A brass serpent|A silver trumpet|A stone lion|k=calf
+F Exodus 20:3|Thou shalt have no other gods|before me|in thy city|among the nations|under the sun
+F Exodus 20:16|Thou shalt not bear false witness against thy|neighbour|father|master|king
+Numbers 22:28|Which animal did the LORD let speak to Balaam?|His donkey|His camel|His ox|His dog|k=ass
+Numbers 13:27|What did the men who searched the land say it flowed with?|Milk and honey|Oil and wine|Gold and silver|Corn and barley
+Deuteronomy 34:1|From which mountain did Moses see the promised land?|Nebo|Sinai|Carmel|Hermon
+F Deuteronomy 6:5|And thou shalt love the LORD thy God with all thine heart, and with all thy soul, and with all thy|might|house|gold|days
+F Joshua 1:9|Be strong and of a good courage; be not afraid, neither be thou|dismayed|hungry|silent|sleepy
+Joshua 2:1|Who hid the spies in Jericho?|Rahab|Ruth|Rebekah|Miriam
+Joshua 2:18|What was Rahab told to tie in her window?|A line of scarlet thread|A white flag|A lamp of oil|An olive branch
+Joshua 6:15|How many times did Israel go around Jericho on the seventh day?|Seven|Three|Ten|Forty
+Joshua 10:13|What stood still while Joshua and Israel fought?|The sun|The river|The wind|The clouds
+Judges 4:4|Which prophetess judged Israel?|Deborah|Anna|Esther|Hannah
+Judges 6:37|What did Gideon put on the floor to ask God for a sign?|A fleece of wool|A lamp of brass|A sheaf of wheat|A staff of olive wood
+Judges 7:7|How many men did the LORD use with Gideon to save Israel?|Three hundred|Three thousand|One hundred|Six hundred
+Judges 14:5-6|What animal did Samson tear apart with his bare hands?|A young lion|A wild bull|A bear|A wolf|x=and, behold~in his hand:
+Ruth 1:4|What was the name of Ruth's sister-in-law?|Orpah|Naomi|Martha|Miriam
+Ruth 1:22|Who was Ruth's mother-in-law?|Naomi|Sarah|Hannah|Elisabeth
+Ruth 4:13|Whom did Ruth marry in Bethlehem?|Boaz|Obed|Jesse|Elimelech|x=So Boaz~his wife:
+1 Samuel 1:20|What did Hannah name the son she had asked of the LORD?|Samuel|Samson|Solomon|Saul
+1 Samuel 3:9|What did Eli tell the child Samuel to answer when the LORD called?|Speak, LORD; for thy servant heareth|Here am I; send me|Let there be light|My peace I give unto thee
+1 Samuel 9:3|What was Saul looking for when he met Samuel?|His father's lost donkeys|His lost sheep|A new sword|His younger brother|k=asses lost father
+1 Samuel 17:4|How tall was Goliath?|Six cubits and a span|Three cubits and a span|Ten cubits|Twelve cubits
+1 Samuel 17:40|How many smooth stones did David choose out of the brook?|Five|Three|Seven|Twelve
+1 Samuel 16:23|What did David play to refresh Saul?|A harp|A trumpet|A flute|A cymbal
+1 Samuel 18:1|Whose soul was "knit with the soul of David"?|Jonathan's|Samuel's|Joab's|Nathan's|k=Jonathan
+1 Samuel 16:7|What did the LORD tell Samuel that he looks on?|The heart|The crown|The hands|The height
+1 Kings 3:25|What did Solomon ask to be done when two women claimed one child?|Divide the living child in two|Give the child to a priest|Send the child to Egypt|Let the child choose|k=divide living child two
+1 Kings 10:1|Who came to prove Solomon with hard questions?|The queen of Sheba|The daughter of Pharaoh|Queen Esther|Queen Jezebel
+1 Kings 6:1|What did Solomon begin to build in the fourth year of his reign?|The house of the LORD|A tower to heaven|A wall around Bethlehem|An ark of gopher wood|x=in the fourth year~of the LORD.
+1 Kings 19:12|How did the LORD speak to Elijah after the wind, earthquake and fire?|In a still small voice|In loud thunder|In a dream|In a song of angels
+1 Kings 18:38|What fell from heaven on Elijah's altar on mount Carmel?|Fire|Snow|Manna|Stars
+2 Kings 5:14|What did Naaman do to be made clean?|He dipped seven times in Jordan|He walked around Jericho|He ate nothing for ten days|He touched the ark|k=dipped seven times Jordan
+F Job 1:21|the LORD gave, and the LORD hath|taken away|given again|spoken peace|sent rain
+Daniel 5:5|What wrote on the wall of king Belshazzar's palace?|The fingers of a man's hand|An angel with a pen|A flame of fire|The queen's servant|k=fingers hand wrote wall
+Daniel 6:22|Who shut the lions' mouths for Daniel?|God's angel|The king|The keeper of the den|Daniel's friends|k=God angel
+Jonah 1:3|Where did Jonah try to flee instead of going to Nineveh?|Tarshish|Damascus|Babylon|Corinth
+Jonah 3:5|What did the people of Nineveh do when Jonah preached?|They believed God|They drove him away|They built a tower|They laughed at him
+F Psalms 1:3|And he shall be like a tree planted by|the rivers of water|the king's highway|the walls of Zion|the threshing floor
+F Psalms 19:1|The heavens declare|the glory of God|the wisdom of man|the end of days|the hour of rest
+F Psalms 23:2|He maketh me to lie down in|green pastures|quiet houses|golden fields|safe places
+F Psalms 23:5|thou anointest my head with oil; my cup|runneth over|is broken|is of gold|standeth full
+F Psalms 23:6|Surely goodness and mercy shall follow me|all the days of my life|to the ends of the earth|through the sea|unto the hills
+F Psalms 27:1|The LORD is my light and my|salvation|lantern|father|morning
+F Psalms 37:4|Delight thyself also in the LORD; and he shall give thee|the desires of thine heart|the riches of kings|the wisdom of Solomon|the wings of an eagle
+F Psalms 46:10|Be still, and know that|I am God|the night is near|my hand is strong|all is well
+F Psalms 51:10|Create in me a clean heart, O God; and renew|a right spirit within me|my youth like the eagle's|the walls of my house|my strength for battle
+F Psalms 121:1|I will lift up mine eyes unto the|hills|stars|sea|king
+F Psalms 121:2|My help cometh from the LORD, which made|heaven and earth|the hills of Judah|the sun and moon|the great deep
+F Psalms 150:6|Let every thing that hath breath|praise the LORD|be silent|seek the light|give thanks for rain
+F Ecclesiastes 3:1|To every thing there is a season, and a time to every|purpose under the heaven|flower of the field|king upon his throne|star in the sky
+F Isaiah 9:6|For unto us a child is born, unto us|a son is given|a light is come|a song is sung|a star is risen
+F Isaiah 40:8|The grass withereth, the flower fadeth: but the word of our God shall|stand for ever|be written in gold|bloom in spring|return in winter
+F Isaiah 53:6|All we like sheep have|gone astray|been fed|found rest|been shorn
+Matthew 3:4|What did John the Baptist eat in the wilderness?|Locusts and wild honey|Bread and fishes|Figs and olives|Manna and quails
+Matthew 4:2|How long did Jesus fast in the wilderness?|Forty days and forty nights|Seven days and seven nights|Three days and three nights|Ten days and ten nights
+F Matthew 5:8|Blessed are the pure in heart: for they shall|see God|inherit the earth|be comforted|obtain mercy
+F Matthew 5:9|Blessed are the peacemakers: for they shall be called|the children of God|the salt of the earth|the friends of kings|the light of the world
+F Matthew 6:21|For where your treasure is, there will your|heart be also|house be also|friends be also|field be also
+F Matthew 6:33|But seek ye first the kingdom of God, and his|righteousness|angels|treasures|mountain
+Matthew 6:28|What did Jesus say to consider, that "toil not, neither do they spin"?|The lilies of the field|The sheep of the pasture|The stars of heaven|The little children
+Matthew 13:31|To which seed did Jesus liken the kingdom of heaven?|A grain of mustard seed|A grain of barley|An olive seed|A grape seed
+Matthew 14:29-30|Who walked on the water toward Jesus, then began to sink?|Peter|John|Andrew|Judas
+Matthew 18:12|In Jesus' story, how many sheep were left while the shepherd looked for one?|Ninety and nine|Forty and nine|Nineteen|Seventy and seven
+Matthew 28:19|What did Jesus tell his disciples to teach?|All nations|Only their children|The kings of Rome|The angels
+Mark 10:46|Which blind beggar sat by the highway near Jericho?|Bartimaeus|Zacchaeus|Barabbas|Barnabas
+Mark 12:42|How much did the poor widow give at the temple?|Two mites|Ten talents|Thirty pieces of silver|Five pence
+Luke 1:60|What did Elisabeth say her baby would be called?|John|Zacharias|Jesus|James
+Luke 2:1|Who sent out the decree "that all the world should be taxed"?|Caesar Augustus|Pontius Pilate|King Herod|King David
+Luke 10:39-40|Which sister sat at Jesus' feet and heard his word?|Mary|Martha|Elisabeth|Joanna
+John 3:1-2|Who came to Jesus by night?|Nicodemus|Zacchaeus|Lazarus|Matthew
+F John 6:35|I am the bread of life: he that cometh to me shall never|hunger|wander|weep|fall
+F John 8:12|I am the light of the world: he that followeth me shall not|walk in darkness|grow weary|be hungry|sleep at night
+F John 10:11|I am the good shepherd: the good shepherd giveth|his life for the sheep|water to the flock|his staff to the poor|rest to the lambs
+John 13:5|What did Jesus wash for his disciples?|Their feet|Their robes|Their cups|Their nets|k=wash disciples feet
+F John 14:27|Let not your heart be troubled, neither let it be|afraid|proud|hardened|weary
+F John 15:5|I am the vine, ye are the|branches|roots|grapes|leaves
+Matthew 27:24|Who washed his hands before the crowd?|Pilate|Herod|Caiaphas|Judas
+Luke 23:18|Whom did the crowd ask to be set free instead of Jesus?|Barabbas|Barnabas|Bartholomew|Silas
+Matthew 27:57-60|Who laid the body of Jesus in his own new tomb?|Joseph of Arimathaea|Simon of Cyrene|Simon Peter|John Mark|x=there came a rich~Joseph,+And when Joseph~own new tomb,
+John 20:16|Who thought the risen Jesus was the gardener until he spoke her name?|Mary Magdalene|Martha|Salome|Elisabeth|k=Mary
+Acts 2:1|On which day were the believers "all with one accord in one place"?|Pentecost|The sabbath|The passover|The feast of tabernacles
+Acts 2:3|What appeared on each of the believers at Pentecost?|Cloven tongues like as of fire|Crowns of olive leaves|Robes of white|Drops of oil
+Acts 16:25|What were Paul and Silas doing in prison at midnight?|Praying and singing praises|Sleeping soundly|Writing letters|Digging a tunnel|k=prayed sang praises
+F Romans 3:23|For all have sinned, and|come short of the glory of God|gone to a far country|forgotten the law of Moses|hidden from the light
+F Romans 6:23|For the wages of sin is death; but the gift of God is|eternal life|a quiet mind|a new song|bread from heaven
+F Ephesians 4:32|And be ye kind one to another|tenderhearted|with songs|in secret|every sabbath
+F Philippians 4:4|Rejoice in the Lord alway: and again I say|Rejoice|Amen|Be still|Give thanks
+F Philippians 4:7|And the peace of God, which passeth all|understanding|rivers|treasure|kingdoms
+F 2 Timothy 1:7|For God hath not given us the spirit of|fear|song|sleep|laughter
+F Hebrews 13:8|Jesus Christ the same yesterday, and to day, and|for ever|to morrow|in our hearts|in heaven
+F James 1:5|If any of you lack wisdom, let him|ask of God|read many books|go to the king|hold his peace
+F Revelation 3:20|Behold, I stand at the door, and|knock|wait|sing|weep
+Revelation 21:21|What are the twelve gates of the holy city made of?|Pearls|Cedar|Silver|Brass
+Mark 11:9|What did the crowd cry as Jesus rode into Jerusalem?|Hosanna|Maranatha|Selah|Ephphatha
+Luke 15:23|What was killed for the feast when the prodigal son came home?|The fatted calf|A young ram|A turtledove|A wild goat
+Genesis 27:16|What did Rebekah put on Jacob's hands so that Isaac would think he was Esau?|Goat skins|Fig leaves|Olive oil|Scarlet gloves|k=skins goats
+= 3
+B Exodus 20:13|Thou shalt not kill|Exodus|Genesis|Joshua|Proverbs
+B Psalms 23:3|He restoreth my soul|Psalms|Isaiah|Job|Matthew
+B Genesis 2:18|It is not good that the man should be alone|Genesis|Proverbs|Ruth|Ephesians
+B Ecclesiastes 1:2|Vanity of vanities|Ecclesiastes|Proverbs|Psalms|Jeremiah
+B Revelation 21:4|And God shall wipe away all tears from their eyes|Revelation|Romans|Daniel|Psalms
+B Ruth 1:16|Intreat me not to leave thee|Ruth|Esther|Genesis|Judges
+B John 1:1|In the beginning was the Word|John|Genesis|Mark|Hebrews
+B Proverbs 31:10|Who can find a virtuous woman?|Proverbs|Ruth|Esther|Titus
+B Isaiah 1:18|though your sins be as scarlet, they shall be as white as snow|Isaiah|Revelation|Romans|Amos
+B Job 19:25|For I know that my redeemer liveth|Job|Psalms|Luke|Daniel
+B Ephesians 6:11|Put on the whole armour of God|Ephesians|Joshua|Hebrews|Judges
+B James 4:8|Draw nigh to God, and he will draw nigh to you|James|Jude|Joel|Jonah
+B Esther 4:14|for such a time as this|Esther|Daniel|Nehemiah|Ruth
+B Proverbs 6:6|Go to the ant, thou sluggard|Proverbs|Matthew|Job|Titus
+B Revelation 1:8|I am Alpha and Omega|Revelation|John|Isaiah|Genesis
+B Micah 6:8|to do justly, and to love mercy, and to walk humbly with thy God|Micah|Mark|Hosea|Jonah
+Genesis 4:25|Which son was given to Adam and Eve after Abel died?|Seth|Enoch|Noah|Lamech
+Genesis 5:24|Who "walked with God: and he was not; for God took him"?|Enoch|Methuselah|Lamech|Seth
+Genesis 6:14|What kind of wood was Noah's ark made of?|Gopher wood|Cedar wood|Olive wood|Shittim wood
+Genesis 7:6|How old was Noah when the flood came?|Six hundred years|One hundred years|Three hundred years|Nine hundred years
+Genesis 8:7|Which bird did Noah send out of the ark first?|A raven|A dove|A sparrow|An eagle
+Genesis 13:10-11|Which land did Lot choose when he parted from Abram?|The plain of Jordan|The hills of Gilead|The land of Egypt|The coast of the great sea|k=plain Jordan chose|x=Then Lot chose~journeyed east:
+Genesis 14:18|Who was king of Salem and brought Abram bread and wine?|Melchizedek|Abimelech|Pharaoh|Nimrod
+Genesis 16:15|Who was the mother of Ishmael?|Hagar|Sarah|Keturah|Rebekah
+Genesis 18:32|For how many righteous people did the LORD at last say he would spare Sodom?|Ten|Fifty|Twenty|Forty
+Genesis 21:5|How old was Abraham when Isaac was born?|A hundred years old|Seventy years old|Ninety years old|Sixty years old
+Genesis 24:19|What kindness did Rebekah show Abraham's servant?|She drew water for his camels|She baked him bread|She mended his cloak|She sang to him|k=draw water camels
+Genesis 27:22|Who said, "The voice is Jacob's voice, but the hands are the hands of Esau"?|Isaac|Laban|Abraham|Rebekah
+Genesis 28:11|What did Jacob use for a pillow the night he dreamed of the ladder?|Stones|His coat|A sheepskin|A sack of corn
+Genesis 28:19|What did Jacob name the place where he dreamed of the ladder?|Bethel|Bethany|Babel|Beersheba|k=Bethel
+Genesis 29:16|What were the names of Laban's two daughters?|Leah and Rachel|Mary and Martha|Ruth and Orpah|Hagar and Sarah
+Genesis 32:24|What did Jacob do all night, until the breaking of the day?|He wrestled|He counted sheep|He climbed a mountain|He built an altar
+Genesis 35:18|Who was Jacob's youngest son?|Benjamin|Joseph|Dan|Judah
+Genesis 37:9|In Joseph's second dream, what bowed down to him with the sun and moon?|Eleven stars|Seven stars|Twelve mountains|Ten trees
+Genesis 39:1|Which officer of Pharaoh bought Joseph?|Potiphar|Pilate|Naaman|Haman
+Genesis 40:9|Which prisoner told Joseph his dream of a vine?|The chief butler|The chief baker|The captain of the guard|The king's scribe
+Genesis 41:17-18|What came up out of the river in Pharaoh's dream?|Seven fat cattle|Seven great fishes|Seven white horses|Seven camels|k=seven kine fatfleshed
+Genesis 46:20|What were the names of Joseph's two sons?|Manasseh and Ephraim|Jacob and Esau|Hophni and Phinehas|Nadab and Abihu
+Exodus 2:21|Whom did Moses marry in the land of Midian?|Zipporah|Miriam|Keturah|Rahab
+Exodus 2:10|What did Pharaoh's daughter say about Moses' name?|"I drew him out of the water"|"I heard him cry"|"God hath given him to me"|"He shall be a king"|k=drew water
+Exodus 7:7|How old was Moses when he spoke to Pharaoh?|Fourscore years|Forty years|Thirty years|One hundred years
+Exodus 10:13|What did the east wind bring over the land of Egypt?|Locusts|Frogs|Quails|Snow
+Exodus 10:22|How long did thick darkness cover Egypt?|Three days|Seven days|One day|Forty days
+Exodus 12:8|What kind of bread was eaten at the passover?|Unleavened bread|Barley bread|Honey bread|Leavened bread
+Exodus 15:25|How were the bitter waters of Marah made sweet?|A tree was cast into them|Honey was poured in|Salt was thrown in|Aaron stirred them|k=tree waters sweet
+Exodus 17:12|Who held up Moses' hands during the battle with Amalek?|Aaron and Hur|Joshua and Caleb|Nadab and Abihu|Dathan and Abiram
+Exodus 34:29|What was different about Moses when he came down from mount Sinai?|His face shone|His hair was white|He could not see|He wore a crown|k=face shone
+Exodus 25:10|What did God tell Moses to make of shittim wood to hold the testimony?|An ark|A throne|A ship|A bridge
+Numbers 17:8|Whose rod budded, bloomed, and yielded almonds?|Aaron's|Joshua's|Eli's|Caleb's|k=Aaron almonds
+Numbers 21:9|What did Moses put on a pole to heal those bitten?|A serpent of brass|A golden calf|A lamb's fleece|A silver bell
+Numbers 14:33|How many years were the children of Israel to wander in the wilderness?|Forty|Seven|Twelve|Seventy|x=And your children~forty years,
+Deuteronomy 34:9|Who led Israel after Moses died?|Joshua|Aaron|Gideon|Samuel
+Joshua 3:17|What happened to the Jordan when Israel crossed with the ark of the covenant?|They walked over on dry ground|They swam to the other side|They crossed upon ice|They built a bridge|k=dry ground passed over
+Joshua 6:4|What did the seven priests carry before the ark at Jericho?|Trumpets of rams' horns|Lamps of silver|Swords of iron|Branches of palm|k=trumpets rams horns
+Joshua 4:20|How many stones from the Jordan did Joshua set up at Gilgal?|Twelve|Seven|Ten|Forty
+Judges 7:5|What did Gideon's men have to do to show who should go to battle?|Drink water|Throw a stone|Run a race|Lift a shield|k=drink water lappeth
+Judges 7:20|What did Gideon's men carry in their left hands?|Lamps|Swords|Bows|Bread
+Judges 14:14|Whose riddle said, "Out of the eater came forth meat, and out of the strong came forth sweetness"?|Samson's|Solomon's|Gideon's|Balaam's|k=!
+Judges 14:8|What did Samson find in the carcase of the lion?|Bees and honey|A gold ring|Locusts|A nest of doves
+Judges 15:15|What did Samson use to slay a thousand Philistines?|The jawbone of an ass|A sling and a stone|A pillar of stone|A golden sword
+Judges 16:29|What did Samson take hold of when he pulled down the house?|The two middle pillars|The city gate|The roof beam|The altar
+Ruth 1:20|What did Naomi ask to be called instead of Naomi?|Mara|Martha|Miriam|Mary
+Ruth 2:2|What work did Ruth do in the fields?|She gleaned corn|She kept sheep|She planted vines|She picked olives|k=glean corn
+1 Samuel 2:19|What did Hannah bring Samuel year by year?|A little coat|A new scroll|A harp|A lamb
+1 Samuel 5:4|Which idol fell down before the ark of the LORD?|Dagon|Baal|Molech|Ashtaroth
+1 Samuel 15:22|Finish what Samuel told Saul: "Behold, to obey is better than..."|sacrifice|riches|wisdom|battle
+1 Samuel 16:1|Who was the father of king David?|Jesse|Boaz|Obed|Saul
+1 Samuel 17:38|Whose armour did David try on before he faced Goliath?|Saul's|Jonathan's|Eliab's|Goliath's|k=Saul armour armed
+1 Samuel 18:4|What did Jonathan give David as a sign of friendship?|His robe|His ring|His horse|His house
+1 Samuel 24:4|What did David cut off when he spared Saul in the cave?|The skirt of Saul's robe|A lock of Saul's hair|The string of Saul's bow|The strap of Saul's shield|k=skirt Saul robe
+1 Samuel 25:3|Who was the wife of Nabal and "a woman of good understanding"?|Abigail|Michal|Bathsheba|Hannah
+2 Samuel 6:14|What did David do "before the LORD with all his might"?|He danced|He wept|He ran|He slept
+2 Samuel 9:6|Which son of Jonathan did David show kindness to?|Mephibosheth|Ish-bosheth|Absalom|Adonijah
+2 Samuel 12:7|Which prophet told David, "Thou art the man"?|Nathan|Elijah|Samuel|Isaiah
+2 Samuel 12:24|Which son of David and Bathsheba became king?|Solomon|Absalom|Amnon|Adonijah|x=and she bare~loved him.
+2 Samuel 18:9|How was Absalom caught as he rode upon a mule?|His head caught in an oak|His cloak caught in a gate|His foot caught in a net|His mule sank in the mire|k=head caught oak|x=And Absalom rode~the earth;
+1 Kings 5:6|From where did Solomon get cedar trees for the temple?|Lebanon|Egypt|Gilead|Babylon
+1 Kings 6:7|The temple stones were made ready before they were brought. What was not heard in the house?|The sound of hammers|The sound of weeping|The sound of harps|The sound of bells|k=hammer
+1 Kings 16:31|Whom did king Ahab marry?|Jezebel|Athaliah|Vashti|Delilah
+1 Kings 17:14|What did God keep from running out in the widow's house in the days of Elijah?|Her meal and oil|Her wine and honey|Her salt and figs|Her corn and milk|k=meal oil
+1 Kings 18:21|Who asked Israel, "How long halt ye between two opinions?"|Elijah|Elisha|Moses|Isaiah
+1 Kings 18:44|What did Elijah's servant see rising out of the sea after the long drought?|A little cloud|A great ship|A bright star|A whale
+1 Kings 19:19|What was Elisha doing when Elijah cast his mantle on him?|Plowing|Fishing|Praying|Reaping
+2 Kings 2:9|What did Elisha ask of Elijah before he was taken?|A double portion of his spirit|A bag of silver|A new mantle|A long life
+2 Kings 4:2|What was the only thing the poor widow told Elisha she had in her house?|A pot of oil|A loaf of bread|A handful of meal|A jar of honey
+2 Kings 6:6|What did Elisha make to float?|An axe head of iron|A millstone|A sword|A crown of gold|k=iron
+2 Kings 20:6|How many years did God add to king Hezekiah's life?|Fifteen|Five|Seven|Forty
+2 Kings 22:1|How old was Josiah when he began to reign?|Eight|Twelve|Twenty|Sixteen
+Nehemiah 2:17|What did Nehemiah lead the people to build again?|The wall of Jerusalem|The tower of Babel|The gate of Samaria|The ark of the covenant
+Nehemiah 8:10|Finish the words of Nehemiah: "for the joy of the LORD is your..."|strength|crown|song|shield
+Esther 2:7|Who brought up Esther as his own daughter?|Mordecai|Haman|Nehemiah|Ahasuerus
+Esther 3:5-6|Who sought to destroy all the Jews in the days of queen Esther?|Haman|Mordecai|Ahasuerus|Sanballat|x=then was Haman~wrath.+wherefore Haman sought~Ahasuerus,
+Job 1:1|In what land did Job live?|Uz|Ur|Moab|Goshen
+Job 2:9|Who told Job to "curse God, and die"?|His wife|His brother|His servant|His eldest son
+Daniel 1:12|What did Daniel and his friends ask to eat and drink?|Pulse and water|Meat and wine|Bread and milk|Figs and honey
+Daniel 3:1|What did king Nebuchadnezzar set up in the plain of Dura?|An image of gold|A tower of stone|An altar of brass|A throne of ivory
+Daniel 3:25|How many men did the king see walking in the fire?|Four|Three|Two|Seven
+Daniel 6:10|How many times a day did Daniel pray?|Three|Two|Seven|Twelve
+Jonah 1:7|How did the sailors learn that the storm was because of Jonah?|They cast lots|They had a dream|They read a scroll|They heard a voice
+Jonah 4:6|What did God prepare to give Jonah shade?|A gourd|A fig tree|A tent|A cloud
+F Psalms 24:1|The earth is the LORD's, and|the fulness thereof|the seas around it|the kings upon it|the stars above it
+F Psalms 34:8|O taste and see that the LORD is|good|near|king|strong
+F Psalms 55:22|Cast thy burden upon the LORD, and he shall|sustain thee|find thee|teach thee|hear thee
+F Psalms 90:4|For a thousand years in thy sight are but as|yesterday when it is past|a drop of rain|a leaf in the wind|the morning dew
+F Psalms 91:1|He that dwelleth in the secret place of the most High shall abide under|the shadow of the Almighty|the tree of life|the stars of heaven|the roof of the temple
+F Psalms 103:12|As far as the east is from the west, so far hath he|removed our transgressions from us|spread the heavens over us|gathered his people home|sent his word before us
+F Psalms 127:1|Except the LORD build the house, they labour in vain that|build it|sweep it|live in it|visit it
+F Psalms 119:11|Thy word have I hid in mine heart, that I might|not sin against thee|sing unto thee|walk before kings|sleep in peace
+Genesis 3:24|What did God place at the east of Eden to keep the way of the tree of life?|Cherubims and a flaming sword|A high wall of stone|Two great lions|A river of fire
+= 4
+B Lamentations 3:22|It is of the LORD's mercies that we are not consumed|Lamentations|Leviticus|Nahum|Galatians
+B Romans 1:16|For I am not ashamed of the gospel of Christ|Romans|Acts|Mark|Philemon
+B Galatians 6:7|whatsoever a man soweth, that shall he also reap|Galatians|Proverbs|Ruth|Matthew
+B Philippians 1:21|For to me to live is Christ, and to die is gain|Philippians|Colossians|Job|Jude
+B Colossians 3:2|Set your affection on things above|Colossians|Haggai|Psalms|1 Samuel
+B 1 Thessalonians 5:17|Pray without ceasing|1 Thessalonians|Luke|Nehemiah|James
+B 2 Timothy 4:7|I have fought a good fight, I have finished my course, I have kept the faith|2 Timothy|1 Samuel|Joshua|Acts
+B Hebrews 4:12|For the word of God is quick, and powerful, and sharper than any twoedged sword|Hebrews|Ezekiel|Judges|Mark|x=For the word~soul and spirit,
+B 1 Peter 5:7|Casting all your care upon him; for he careth for you|1 Peter|Psalms|Philippians|Ruth
+B 1 Corinthians 13:4|Charity suffereth long, and is kind|1 Corinthians|1 Kings|Philemon|Proverbs
+B Jeremiah 29:11|thoughts of peace, and not of evil, to give you an expected end|Jeremiah|Joel|Daniel|Romans
+B Joel 2:28|your old men shall dream dreams, your young men shall see visions|Joel|Genesis|Daniel|Obadiah
+B Malachi 3:10|Bring ye all the tithes into the storehouse|Malachi|Deuteronomy|Luke|Haggai|x=Bring ye~a blessing,
+B Numbers 6:24|The LORD bless thee, and keep thee|Numbers|Genesis|Ruth|Jude
+B Deuteronomy 33:27|The eternal God is thy refuge, and underneath are the everlasting arms|Deuteronomy|Psalms|Hosea|Isaiah
+B 1 John 4:19|We love him, because he first loved us|1 John|Hosea|Song of Solomon|Titus
+Genesis 10:8-9|Who was "a mighty hunter before the LORD"?|Nimrod|Esau|Ishmael|Lamech
+Genesis 11:31|From which city did Abram's family set out toward Canaan?|Ur of the Chaldees|Tyre|Nineveh|Damascus
+Genesis 14:12|Who was carried away captive and then rescued by Abram?|Lot|Isaac|Laban|Ishmael
+Genesis 22:7|Who asked, "where is the lamb for a burnt offering?"|Isaac|Abel|Jacob|Benjamin
+Genesis 22:2|To which land did Abraham take Isaac for the offering?|Moriah|Midian|Moab|Goshen
+Genesis 23:19|Where did Abraham bury Sarah?|In the cave of Machpelah|In the valley of Eshcol|Upon mount Ararat|By the river Jordan
+Genesis 25:27|Which son of Isaac was "a cunning hunter, a man of the field"?|Esau|Jacob|Reuben|Ishmael
+Genesis 29:10|What did Jacob do at the well when he met Rachel?|He watered Laban's flock|He asked her for bread|He built an altar|He drew water for camels|k=watered flock Laban
+Genesis 31:34|Where did Rachel hide her father's images?|In the camel's furniture|In a water jar|Under a tree|In a sack of corn
+Genesis 37:21-22|Which brother talked the others out of killing Joseph?|Reuben|Simeon|Levi|Gad
+Genesis 37:28|For how many pieces of silver was Joseph sold?|Twenty|Thirty|Forty|Ten
+Genesis 41:46|How old was Joseph when he stood before Pharaoh?|Thirty|Seventeen|Twenty|Forty
+Genesis 42:24|Which brother did Joseph keep bound while the others went home?|Simeon|Judah|Reuben|Levi
+Genesis 47:6|In which part of Egypt did Joseph's family settle?|Goshen|Midian|Succoth|Bethel
+Genesis 50:20|Who told his brothers, "ye thought evil against me; but God meant it unto good"?|Joseph|David|Jacob|Moses|k=!
+Exodus 1:8|What was the matter with the new king who rose up over Egypt?|He knew not Joseph|He could not speak|He was a small child|He feared the sea
+Exodus 3:1|Whose flock was Moses keeping when he saw the burning bush?|Jethro's|Laban's|Pharaoh's|Aaron's|k=Jethro
+Exodus 4:10|What reason did Moses give for not wanting to speak to Pharaoh?|He was slow of speech|He was too young|He was a stranger|He had a family|k=slow speech
+Exodus 9:10|What did Moses and Aaron sprinkle toward heaven before the plague of boils?|Ashes of the furnace|Water of the river|Flour|Salt
+Exodus 15:27|How many wells of water did Israel find at Elim?|Twelve|Seven|Three|Forty
+Exodus 16:13|Which birds came up and covered the camp of Israel?|Quails|Ravens|Doves|Sparrows
+Exodus 16:22|On which day did the people gather twice as much manna?|The sixth day|The first day|The third day|The seventh day
+Exodus 24:18|How long was Moses on the mount with God?|Forty days and forty nights|Seven days and seven nights|Three days and three nights|Twelve days and twelve nights
+Exodus 31:2-3|Whom did God fill with skill to make the works of the tabernacle?|Bezaleel|Korah|Balaam|Phinehas
+Leviticus 19:18|Which book first tells us to "love thy neighbour as thyself"?|Leviticus|Matthew|Exodus|James|k=!
+Leviticus 16:10|What was the scapegoat let go into?|The wilderness|The sea|The vineyard|The temple
+Numbers 13:23|What did the spies carry back between two men upon a staff?|A cluster of grapes|A basket of fish|A sheaf of wheat|A jar of honey
+Numbers 14:6-8|Which two of the men who searched the land trusted God to give it to them?|Joshua and Caleb|Moses and Aaron|Nadab and Abihu|Dan and Asher|x=And Joshua~clothes:
+Numbers 20:11|How many times did Moses strike the rock at Meribah?|Twice|Once|Three times|Seven times
+Deuteronomy 34:7|How old was Moses when he died?|An hundred and twenty years|Eighty years|An hundred and ten years|Seventy years
+Deuteronomy 8:4|What did not wear out during Israel's forty years in the wilderness?|Their clothes|Their tents|Their wagons|Their swords|k=raiment waxed not old
+Joshua 1:8|What was Joshua told to meditate on day and night?|The book of the law|The song of Miriam|The stars of heaven|The walls of Jericho
+Joshua 9:3-5|Who tricked Joshua with old shoes and mouldy bread?|The people of Gibeon|The people of Jericho|The Philistines|The Egyptians|x=And when the inhabitants~Ai,+And old shoes~mouldy.|k=Gibeon old shoes mouldy
+Joshua 14:10|How old was Caleb when he asked for his mountain?|Fourscore and five|Threescore and ten|An hundred and twenty|Forty
+Judges 4:6|Whom did Deborah call to lead ten thousand men to mount Tabor?|Barak|Gideon|Joab|Samson|x=And she sent~mount Tabor,
+Judges 6:11|What was Gideon doing when the angel of the LORD came?|Threshing wheat|Feeding sheep|Digging a well|Building an altar|k=threshed wheat
+Judges 11:1|Which judge of Israel was "a mighty man of valour"?|Jephthah|Ehud|Samson|Othniel|x=Now Jephthah~valour,
+Judges 13:24|What did the wife of Manoah name her son?|Samson|Gideon|Samuel|Jephthah
+Judges 15:4|Which animals did Samson catch and tie tail to tail?|Foxes|Goats|Oxen|Lions
+Ruth 1:4|What country did Ruth come from?|Moab|Edom|Egypt|Syria
+Ruth 4:17|What was the name of the son born to Ruth?|Obed|Jesse|Boaz|David
+1 Samuel 1:14|What did Eli think was wrong when he saw Hannah praying?|He thought she was drunken|He thought she was asleep|He thought she was lost|He thought she was blind|k=drunken
+1 Samuel 4:18|What did Eli do when he heard the ark of God was taken?|He fell backward from his seat|He ran to the battle|He rent his clothes|He sang a song|k=fell seat backward
+1 Samuel 6:7|What drew the new cart that carried the ark back to Israel?|Two milch kine|Two white horses|Four oxen|Two camels
+1 Samuel 10:22|Where was Saul hiding when he was to be made king?|Among the stuff|Up in a tree|In a cave|In the temple
+1 Samuel 13:14|What kind of man did Samuel say the LORD had sought to be captain over his people?|A man after his own heart|A man of great stature|A man of many riches|A man skilled in war
+1 Samuel 17:34|David told Saul he had fought a lion and what else?|A bear|A wolf|A serpent|A leopard
+1 Samuel 19:12|How did Michal help David escape from Saul?|She let him down through a window|She hid him in a well|She gave him her horse|She dressed him as a priest|k=let down through window
+1 Samuel 21:9|Which weapon did Ahimelech the priest give to David?|The sword of Goliath|The spear of Saul|The bow of Jonathan|The sword of Gideon
+1 Samuel 26:12|What did David take from beside Saul while he slept?|His spear and cruse of water|His crown and ring|His shield and bow|His cloak and shoes|k=spear cruse water
+2 Samuel 5:4|How old was David when he began to reign?|Thirty|Twenty|Forty|Seventeen
+2 Samuel 5:4|How many years did David reign?|Forty|Twenty|Fifty|Seven
+2 Samuel 6:6-7|Who died after he put out his hand to steady the ark of God?|Uzzah|Uriah|Obed-edom|Asahel|x=And when they~shook it.
+2 Samuel 11:3|Who was the husband of Bathsheba when David first saw her?|Uriah the Hittite|Nabal|Joab|Abner
+2 Samuel 18:33|Whom did David weep for, saying, "would God I had died for thee"?|Absalom|Jonathan|Saul|Solomon
+1 Kings 4:32|How many proverbs did Solomon speak?|Three thousand|One thousand|Seven hundred|Forty
+1 Kings 6:38|How long did Solomon take to build the house of the LORD?|Seven years|Thirteen years|Forty years|Three years
+1 Kings 12:8|Whose counsel did king Rehoboam forsake?|The old men's|The young men's|His mother's|The queen of Sheba's|k=old men
+1 Kings 12:28|What did king Jeroboam make for the people to worship?|Two calves of gold|A serpent of brass|A tower of ivory|An altar of silver
+1 Kings 18:22|How many prophets of Baal did Elijah face on mount Carmel?|Four hundred and fifty|Seventy|One hundred|Seven thousand
+1 Kings 19:4|What kind of tree did Elijah sit under in the wilderness?|A juniper tree|A fig tree|An oak tree|A palm tree|x=But he himself~juniper tree:
+1 Kings 21:2|What did king Ahab want from Naboth?|His vineyard|His daughter|His horses|His sword|x=And Ahab spake~thy vineyard,
+2 Kings 2:14|What did Elisha do with Elijah's mantle at the Jordan?|He smote the waters with it|He buried it|He hung it on a tree|He gave it to the king|k=mantle smote waters
+2 Kings 4:34|What happened when Elisha stretched himself upon the Shunammite's dead child?|The child's flesh waxed warm|The house shook|A light shone|The oil ran over|k=flesh child waxed warm
+2 Kings 5:25-27|Which servant of Elisha was struck with Naaman's leprosy?|Gehazi|Baruch|Ziba|Obadiah|x=And Elisha said~Gehazi?+The leprosy~snow.
+2 Kings 6:17|What did Elisha's servant see when his eyes were opened?|Horses and chariots of fire|A great flock of eagles|A wall of water|The gates of heaven
+2 Kings 11:21|How old was Jehoash when he began to reign?|Seven|Twelve|Eight|Sixteen
+2 Kings 20:11|What sign did God give Hezekiah?|The shadow went back ten degrees|A fleece was wet with dew|A rainbow stood over the city|A rod put forth leaves|k=shadow ten degrees backward
+1 Chronicles 4:10|Who prayed, "Oh that thou wouldest bless me indeed, and enlarge my coast"?|Jabez|Hezekiah|Solomon|Asaph
+Ezra 1:2|Which king of Persia sent the Jews home to build the house of God?|Cyrus|Sennacherib|Belshazzar|Pharaoh
+Nehemiah 1:11|What was Nehemiah's work for the king?|He was the king's cupbearer|He was the king's baker|He was the king's scribe|He was a keeper of horses|x=and prosper, I pray~cupbearer.
+Nehemiah 6:15|In how many days was the wall of Jerusalem finished?|Fifty and two|Forty|Seventy|One hundred and twenty
+Esther 4:16|Who said, "if I perish, I perish"?|Esther|Ruth|Jonah|Rahab|k=!
+Esther 6:11|Whom did Haman have to lead on horseback through the city?|Mordecai|The king|Daniel|Nehemiah
+Esther 5:14|How high was the gallows that Haman made?|Fifty cubits|Ten cubits|Six cubits|One hundred cubits
+Job 38:1|From what did the LORD answer Job?|The whirlwind|The burning bush|The sea|The temple
+Isaiah 6:8|Who answered the Lord, "Here am I; send me"?|Isaiah|Samuel|Jonah|Jeremiah|k=!
+Isaiah 6:2|How many wings did each of the seraphims have in Isaiah's vision?|Six|Two|Four|Eight
+Jeremiah 18:3|What was the potter doing when Jeremiah went down to his house?|Working on the wheels|Sleeping by the fire|Selling his pots|Carrying water|k=wrought work wheels
+Jeremiah 38:6|What was Jeremiah let down into?|A dungeon with mire|A lions' den|A river|A ship|k=dungeon mire
+Ezekiel 37:1|What filled the valley Ezekiel saw?|Bones|Flowers|Stones|Water
+Daniel 2:31-32|What was the head of the great image in the king's dream made of?|Fine gold|Silver|Brass|Iron|x=This image's head~gold,
+Daniel 5:25|Which words were written on the wall at Belshazzar's feast?|MENE, MENE, TEKEL, UPHARSIN|HOLINESS UNTO THE LORD|KING OF THE JEWS|TALITHA CUMI
+Daniel 1:7|What name was Daniel given in Babylon?|Belteshazzar|Belshazzar|Shadrach|Abed-nego
+Hosea 1:2-3|Which prophet married Gomer?|Hosea|Amos|Joel|Micah|x=The beginning~Hosea.+So he went~Diblaim;
+Amos 7:14|Which prophet was "an herdman, and a gatherer of sycomore fruit"?|Amos|Micah|Joel|Elisha
+Zechariah 9:9|Who foretold that the King would come "riding upon an ass"?|Zechariah|Malachi|Nahum|Jonah|k=!
+Malachi 4:5|Whom did Malachi say God would send "before the coming of the great and dreadful day of the LORD"?|Elijah the prophet|Moses the servant|David the king|Enoch
+= 3
+Matthew 1:23|What does the name Emmanuel mean?|God with us|Prince of peace|Son of David|Lamb of God
+Matthew 4:3|What did the tempter tell Jesus to turn into bread?|Stones|Sand|Leaves|Water
+Matthew 4:21|Who were the two sons of Zebedee?|James and John|Peter and Andrew|Philip and Thomas|Matthew and Mark
+Matthew 6:3|Finish what Jesus said about giving: "let not thy left hand know what thy..."|right hand doeth|neighbour hath|father gave|heart feareth
+F Matthew 6:24|Ye cannot serve God and|mammon|Caesar|sleep|pleasure
+Matthew 7:15|How did Jesus say false prophets would come?|In sheep's clothing|In golden robes|In the night|In a storm
+Matthew 8:5-6|Who asked Jesus to heal his servant at Capernaum?|A centurion|A priest|A king|A publican
+Matthew 8:20|What did Jesus say the foxes have?|Holes|Nests|Friends|Fields
+Matthew 9:9|What was Matthew doing when Jesus said, "Follow me"?|Sitting at the receipt of custom|Mending his nets|Praying in the temple|Plowing a field
+Matthew 9:20|What did the sick woman touch to be made whole?|The hem of Jesus' garment|The hand of Jesus|The gate of the temple|The staff of Peter|k=hem garment touched
+Matthew 10:29|How many sparrows did Jesus say were sold for a farthing?|Two|Seven|Ten|Twelve
+Matthew 13:45-46|In Jesus' story, what did the merchant man sell all he had to buy?|One pearl of great price|A field of wheat|A golden cup|A royal robe
+Matthew 14:8|Whose head was asked for as a gift at Herod's birthday?|John the Baptist's|Stephen's|Peter's|Isaiah's|k=John Baptist head
+Matthew 16:16|Who told Jesus, "Thou art the Christ, the Son of the living God"?|Simon Peter|Thomas|John|Nathanael
+Matthew 17:3|Who appeared with Jesus on the mountain, talking with him?|Moses and Elijah|Abraham and Isaac|David and Solomon|Peter and Paul|k=Moses Elias
+Matthew 17:27|Where did Jesus tell Peter he would find a piece of money?|In a fish's mouth|Under a stone|In the temple wall|In a field|k=fish mouth money
+Matthew 18:21-22|How often did Jesus tell Peter to forgive his brother?|Until seventy times seven|Until seven times|Until ten times|Until forty times|x=Jesus saith~seven.
+Matthew 19:24|What did Jesus say could more easily go through the eye of a needle than a rich man enter God's kingdom?|A camel|An elephant|An ox|A sheep
+Matthew 22:21|Finish what Jesus said: "Render therefore unto Caesar the things which are..."|Caesar's|God's|made of gold|thine own
+Matthew 22:37-38|What did Jesus call the first and great commandment?|To love the Lord thy God|To keep the sabbath|To honour thy father and mother|To give to the poor|k=love Lord God first
+Matthew 25:1-2|How many of the ten virgins were wise?|Five|Three|Seven|Two|x=And five~foolish.
+Matthew 25:33|In Jesus' teaching, where will the sheep be set?|On his right hand|On his left hand|Behind him|Before the gate
+Matthew 26:36|In which place did Jesus pray on the night he was betrayed?|Gethsemane|Golgotha|Bethesda|Cana
+Matthew 26:48|What sign did Judas use to show who Jesus was?|A kiss|A handshake|A loud cry|A torch
+Matthew 27:32|Who was made to carry the cross of Jesus?|Simon of Cyrene|Joseph of Arimathaea|Simon Peter|John Mark
+Matthew 27:51|What was torn in two from top to bottom when Jesus died?|The veil of the temple|The robe of the high priest|The scroll of the law|The coat of Jesus|k=veil temple rent
+Mark 1:9|In which river was Jesus baptized?|Jordan|Euphrates|Nile|Tigris
+Mark 2:3-4|How did four men get their sick friend to Jesus?|They let him down through the roof|They carried him in a boat|They set him on a donkey|They lifted him over a wall|k=uncovered roof let down|x=they uncovered~palsy lay.
+Mark 4:38|What was Jesus doing in the ship when the storm arose?|Sleeping|Fishing|Teaching|Reading|k=asleep
+Mark 5:41-42|How old was the girl Jesus raised, saying "Talitha cumi"?|Twelve years|Seven years|Four years|Twenty years|x=And straightway~twelve years.
+Luke 1:13|Who was the father of John the Baptist?|Zacharias|Zebedee|Joseph|Simeon
+Luke 1:46|Who said, "My soul doth magnify the Lord"?|Mary|Hannah|Elisabeth|Martha
+Luke 2:36-37|Which aged prophetess was in the temple when the baby Jesus was brought there?|Anna|Deborah|Huldah|Lydia|x=And there was one Anna~Aser:
+Luke 7:37-38|What did the woman use to wipe Jesus' feet?|The hairs of her head|A linen towel|Her cloak|Wool|x=and began~ointment.
+Luke 10:41|Which sister was "careful and troubled about many things"?|Martha|Mary|Elisabeth|Salome
+Luke 15:8|What did the woman in Jesus' story sweep the house to find?|A piece of silver|A gold ring|A key|A pearl
+Luke 15:15|What work did the prodigal son do in the far country?|He fed swine|He caught fish|He built barns|He picked grapes|k=feed swine
+Luke 16:20|What was the name of the beggar laid at the rich man's gate?|Lazarus|Bartimaeus|Malchus|Simon
+Luke 17:15-17|Of the ten lepers Jesus healed, how many turned back to give thanks?|One|Two|Five|None
+Luke 22:60-61|What did Peter do after the cock crew and the Lord looked at him?|He remembered the word of the Lord|He drew his sword|He went back to fishing|He fell asleep|x=And the Lord~thrice.
+Luke 24:13|To which village were two disciples walking when Jesus joined them?|Emmaus|Bethany|Nain|Cana
+John 1:29|What did John the Baptist call Jesus when he saw him coming?|The Lamb of God|The Lion of Judah|The Bread of Life|The King of Babylon
+John 1:42|Which name did Jesus give to Simon, meaning "A stone"?|Cephas|Barnabas|Didymus|Boanerges
+John 4:7|What did Jesus ask of the woman of Samaria at the well?|A drink|Some bread|A place to rest|A coin
+John 6:9|Who had the five barley loaves and two small fishes?|A lad|A widow|A fisherman|A shepherd
+John 9:6|What did Jesus put on the blind man's eyes?|Clay|Oil|Honey|Salt
+John 11:39|How long had Lazarus been dead when Jesus came?|Four days|Three days|Seven days|One day
+John 18:10|What was the name of the servant whose ear Simon Peter cut off?|Malchus|Rufus|Barabbas|Justus
+John 19:19|What did Pilate write and put on the cross of Jesus?|JESUS OF NAZARETH THE KING OF THE JEWS|THIS IS A PROPHET OF GALILEE|JESUS THE SON OF JOSEPH|THE LAMB OF GOD
+Acts 1:9|What received Jesus out of the disciples' sight?|A cloud|A whirlwind|A chariot|A bright star
+Acts 3:6|Who told the lame man, "Silver and gold have I none; but such as I have give I thee"?|Peter|Paul|Stephen|Philip
+Acts 9:8-9|How long was Saul without sight at Damascus?|Three days|Seven days|One day|Forty days
+Acts 9:25|How did Saul escape over the wall of Damascus?|In a basket|On a ladder|On a horse|In a chariot
+F Romans 8:31|If God be for us, who can be|against us|above us|before us|like us
+F Romans 10:13|For whosoever shall call upon the name of the Lord shall be|saved|heard|healed|taught
+F Romans 12:21|Be not overcome of evil, but overcome evil with|good|strength|silence|laughter
+F 2 Corinthians 5:7|For we walk by faith, not by|sight|night|works|chance
+F 2 Corinthians 9:7|for God loveth a cheerful|giver|singer|worker|servant
+F Ephesians 6:1|Children, obey your parents in the Lord: for this is|right|wise|good|holy
+F Philippians 4:19|But my God shall supply all your need according to|his riches in glory by Christ Jesus|the work of your hands|the seasons of the year|the measure of your faith
+F 1 John 1:9|If we confess our sins, he is faithful and just to|forgive us our sins|bring us home|make us rich|send us an angel
+= 4
+Matthew 2:18|Whom did the prophet say was weeping for her children in Rama?|Rachel|Leah|Sarah|Naomi
+Matthew 2:22-23|In which city did Joseph settle after returning from Egypt?|Nazareth|Bethlehem|Jericho|Jerusalem|x=And he came~Nazareth:
+Matthew 5:41|Finish what Jesus said: "And whosoever shall compel thee to go a mile, go with him..."|twain|home|gladly|no more
+Matthew 13:33|To what did Jesus liken the kingdom of heaven, hid by a woman in meal?|Leaven|Salt|A silver coin|Honey
+Matthew 15:34|How many loaves did the disciples have when Jesus fed the four thousand?|Seven|Five|Twelve|Four
+Matthew 17:1|Which three disciples went up the high mountain with Jesus?|Peter, James, and John|Peter, Andrew, and Philip|Matthew, Mark, and Luke|Thomas, James, and Judas
+Matthew 20:2|How much did the labourers in the vineyard agree to work for each day?|A penny|A talent|A mite|A shekel
+Matthew 25:15|In Jesus' story, how many talents was the first servant given?|Five|Two|Ten|One
+Matthew 26:3|Who was the high priest when Jesus was arrested?|Caiaphas|Gamaliel|Zacharias|Eli
+Matthew 26:7|What did a woman pour on Jesus' head at Bethany?|Precious ointment|Clear water|New wine|Olive oil
+Matthew 27:7|What did the chief priests buy with Judas' silver?|The potter's field|A flock of lambs|A new veil|A vineyard
+Matthew 27:19|Who sent word to Pilate to have nothing to do with "that just man"?|His wife|His mother|The high priest|King Herod
+Mark 3:17|What did Jesus surname James and John?|Boanerges, The sons of thunder|Cephas, The two stones|Barnabas, The sons of consolation|Didymus, The twins|k=Boanerges sons thunder
+Mark 5:9|What name did the unclean spirit give when Jesus asked him?|Legion|Beelzebub|Abaddon|Baal
+Mark 5:22-23|Which ruler of the synagogue begged Jesus to heal his little daughter?|Jairus|Nicodemus|Crispus|Gamaliel
+Mark 7:34|What did Jesus say to the deaf man, meaning "Be opened"?|Ephphatha|Talitha cumi|Maranatha|Hosanna
+Mark 8:24|What did the blind man of Bethsaida say men looked like at first?|Trees, walking|Clouds, moving|Sheep, sleeping|Waves of the sea
+Mark 16:3|What worried the women on their way to Jesus' tomb?|Who would roll away the stone|Where the tomb was|How to carry the spices|Whether it would rain|k=roll away stone
+Luke 1:20|What happened to Zacharias because he did not believe the angel?|He could not speak|He could not see|He could not walk|He fell asleep|k=dumb speak
+Luke 2:21|After how many days was the newborn child given the name JESUS?|Eight|Forty|Three|Twelve
+Luke 2:25-26|Who was promised he would not die before he had seen the Lord's Christ?|Simeon|Zacharias|Joseph|Nicodemus|x=And, behold~Simeon;+And it was~Christ.
+Luke 3:23|About how old was Jesus when he began his ministry?|Thirty years|Twenty years|Forty years|Twelve years
+Luke 5:5-6|What happened when Peter let down the net at Jesus' word?|They caught so many fish the net brake|They caught one great fish|They found a bag of silver|The boat turned over|k=multitude fishes net brake
+Luke 7:11-12|Where did Jesus raise a widow's son?|Nain|Cana|Bethany|Emmaus|x=And it came~Nain;+behold~widow:
+Luke 8:2|From whom had Jesus cast out seven devils?|Mary Magdalene|Joanna|Susanna|Martha
+Luke 12:18|What did the rich man in Jesus' story plan to build?|Greater barns|A higher tower|A new temple|A fleet of ships|k=barns greater
+Luke 22:8|Which two disciples did Jesus send to prepare the passover?|Peter and John|James and Andrew|Philip and Thomas|Matthew and Judas
+Luke 23:42-43|Who asked Jesus, "remember me when thou comest into thy kingdom"?|A thief on the cross beside him|The centurion|Simon Peter|Joseph of Arimathaea|k=!
+John 1:46|Who asked, "Can there any good thing come out of Nazareth?"|Nathanael|Philip|Thomas|Nicodemus
+John 2:6|How many waterpots of stone were at the marriage in Cana?|Six|Seven|Two|Twelve
+John 4:6|By whose well did Jesus sit in Samaria?|Jacob's|Abraham's|David's|Isaac's
+John 4:18|How many husbands had the woman at the well had?|Five|Two|Three|Seven
+John 5:2|What was the pool with five porches called?|Bethesda|Siloam|Gihon|Kidron
+John 9:7|In which pool did Jesus tell the blind man to wash?|Siloam|Bethesda|Hebron|Gibeon
+John 11:18|About how far was Bethany from Jerusalem?|Fifteen furlongs|Threescore furlongs|A day's journey|One hundred furlongs
+John 12:3|Who anointed the feet of Jesus and wiped them with her hair at Bethany?|Mary|Martha|Joanna|Salome
+John 19:26-27|Whom did Jesus on the cross give to the care of a beloved disciple?|His mother|His brother|Mary Magdalene|Lazarus
+John 20:6-7|What lay in the tomb "wrapped together in a place by itself"?|The napkin from Jesus' head|A crown of thorns|A soldier's cloak|A jar of spices|k=napkin head|x=And the napkin~itself.
+John 21:17|How many times did Jesus ask Peter if he loved him, by the sea of Tiberias?|Three|Two|Seven|Four|k=third time
+Acts 1:26|Who was chosen by lot to take the place of Judas?|Matthias|Barnabas|Silas|Stephen
+Acts 4:36|Who was called "The son of consolation"?|Barnabas|Timothy|Silas|Apollos
+Acts 5:1-2|Which husband and wife kept back part of the price of their land?|Ananias and Sapphira|Aquila and Priscilla|Zacharias and Elisabeth|Joseph and Mary
+Acts 7:59|Who was stoned while calling upon God?|Stephen|James|Philip|Barnabas
+Acts 8:27-29|Whom did Philip meet riding in a chariot?|A man of Ethiopia|A king of Syria|A priest of Israel|A soldier of Rome|k=Ethiopia chariot|x=and, behold, a man of Ethiopia~Ethiopians,+Was returning~the prophet.
+Acts 9:11-12|Who was sent to help Saul receive his sight at Damascus?|Ananias|Barnabas|Peter|Cornelius|x=And hath seen~sight.
+Acts 9:36|What was the name of the woman at Joppa who was "full of good works"?|Tabitha, or Dorcas|Lydia|Priscilla|Phebe|k=Tabitha Dorcas
+Acts 10:1|Who was the centurion of the Italian band at Caesarea?|Cornelius|Julius|Claudius Lysias|Festus
+Acts 10:11|In Peter's vision, what came down from heaven filled with creatures?|A great sheet|A golden net|An ark|A cloud
+Acts 11:26|Where were the disciples first called Christians?|Antioch|Rome|Jerusalem|Corinth|x=And the disciples~Antioch.
+Acts 12:13|Who came to the door when Peter knocked after leaving prison?|Rhoda|Lydia|Mary|Tabitha
+Acts 16:14|What did Lydia sell?|Purple|Bread|Pots|Ointment
+Acts 16:26|What opened the prison doors for Paul and Silas?|A great earthquake|A golden key|A kind guard|An army|k=earthquake doors opened
+Acts 18:3|What was Paul's trade?|Tentmaking|Fishing|Carpentry|Pottery|k=tentmakers
+Acts 20:9|Who fell asleep in a window while Paul was preaching?|Eutychus|Timothy|Tychicus|Demas
+Acts 28:1|On which island did Paul and the others land after the shipwreck?|Melita|Cyprus|Crete|Patmos
+Acts 28:3|What fastened on Paul's hand as he gathered sticks for the fire?|A viper|A scorpion|A thorn|A spider
+= 5
+B Philemon 1:10|I beseech thee for my son Onesimus|Philemon|Titus|2 Timothy|Colossians
+B Titus 1:5|For this cause left I thee in Crete|Titus|1 Timothy|Philemon|Ephesians
+B Habakkuk 2:20|But the LORD is in his holy temple: let all the earth keep silence before him|Habakkuk|Haggai|Psalms|Zephaniah
+B Zechariah 4:6|Not by might, nor by power, but by my spirit|Zechariah|Joshua|Ezekiel|Malachi
+B Amos 3:3|Can two walk together, except they be agreed?|Amos|Ruth|Proverbs|Genesis
+B Ezekiel 36:26|A new heart also will I give you, and a new spirit will I put within you|Ezekiel|Jeremiah|Galatians|Hosea
+B Nahum 1:7|The LORD is good, a strong hold in the day of trouble|Nahum|Joel|Job|Micah
+B Song of Solomon 2:1|I am the rose of Sharon, and the lily of the valleys|Song of Solomon|Psalms|Ruth|Isaiah
+B 2 Peter 3:8|one day is with the Lord as a thousand years|2 Peter|Daniel|Titus|Jude
+B Jude 1:24|Now unto him that is able to keep you from falling|Jude|Romans|2 John|Psalms
+B 2 Chronicles 7:14|If my people, which are called by my name, shall humble themselves, and pray|2 Chronicles|Nehemiah|Jeremiah|1 Kings
+B Haggai 1:7|Consider your ways|Haggai|Proverbs|Zechariah|Philippians
+B Hosea 8:7|For they have sown the wind, and they shall reap the whirlwind|Hosea|Job|Amos|Jonah
+B 1 Timothy 6:10|For the love of money is the root of all evil|1 Timothy|Proverbs|James|Ecclesiastes
+B 3 John 1:4|I have no greater joy than to hear that my children walk in truth|3 John|Proverbs|Titus|Psalms
+Genesis 2:14|Which of these was a river that went out from Eden?|Euphrates|Jordan|Chebar|Abana
+Genesis 4:16|In which land did Cain dwell, on the east of Eden?|Nod|Uz|Havilah|Shinar
+Genesis 4:21|Who was "the father of all such as handle the harp and organ"?|Jubal|Jabal|Tubal-cain|Lamech
+Genesis 5:28-29|Who was the father of Noah?|Lamech|Methuselah|Enoch|Jared|x=And Lamech~son:+And he called his name Noah,~toil of our hands,
+Genesis 6:15|How long was Noah's ark?|Three hundred cubits|One hundred cubits|Fifty cubits|Five hundred cubits
+Genesis 25:1|Whom did Abraham marry after Sarah died?|Keturah|Hagar|Zilpah|Adah
+Genesis 30:22-24|Who was the mother of Joseph?|Rachel|Leah|Bilhah|Zilpah|x=And God remembered~womb.+And she called~Joseph;
+Genesis 35:4|Under which tree did Jacob hide the strange gods of his household?|The oak by Shechem|The fig tree by Bethel|The palm by Jericho|The cedar by Hebron
+Genesis 41:45|What was the name of Joseph's wife?|Asenath|Zipporah|Dinah|Tamar
+Genesis 47:9|How old was Jacob when he stood before Pharaoh?|An hundred and thirty years|An hundred and ten years|Fourscore years|An hundred and seventy years|x=The days of the years of my pilgrimage~years:
+Exodus 6:20|Who was the mother of Moses and Aaron?|Jochebed|Zipporah|Miriam|Elisheba
+Exodus 2:22|What did Moses name the son Zipporah bore him in Midian?|Gershom|Phinehas|Nadab|Hur
+Exodus 28:30|What was put in the high priest's breastplate of judgment?|The Urim and the Thummim|The tables of stone|A pot of manna|Two silver trumpets
+Exodus 25:18|What was made for the two ends of the mercy seat?|Two cherubims of gold|Two lions of brass|Two silver bells|Two pillars of cedar
+Numbers 12:10|Who became leprous, white as snow, after speaking against Moses?|Miriam|Aaron|Korah|Dathan
+Numbers 22:21-22|Who saddled his ass and rode off, but found the angel of the LORD in his way?|Balaam|Balak|Korah|Phinehas|x=And Balaam~his ass,+and the angel~against him.
+Deuteronomy 3:11|Which king of Bashan had a bedstead of iron nine cubits long?|Og|Sihon|Balak|Eglon
+Deuteronomy 34:6|What does the Bible say of Moses' grave?|No man knoweth of his sepulchre|It is on mount Sinai|It is beside Aaron's grave|It is by the river Jordan
+Joshua 7:20-21|Who hid a Babylonish garment, silver and gold in his tent?|Achan|Caleb|Joab|Korah|x=And Achan answered~Joshua,+When I saw~shekels weight,+and, behold~my tent,
+Joshua 24:29|How old was Joshua when he died?|An hundred and ten years|An hundred and twenty years|Fourscore and five years|An hundred and forty years
+Judges 3:15|Which deliverer of Israel was "a man lefthanded"?|Ehud|Gideon|Barak|Shamgar
+Judges 3:31|With what did Shamgar slay six hundred Philistines?|An ox goad|A jawbone|A sling|A tent pin
+Judges 12:5-6|Which word did the Gileadites ask men to say at the passages of Jordan?|Shibboleth|Hallelujah|Ebenezer|Selah|x=Then said they~right.
+1 Samuel 1:2|Who was the other wife of Hannah's husband Elkanah?|Peninnah|Abigail|Michal|Zilpah
+1 Samuel 7:12|What did Samuel name the stone he set up, saying, "Hitherto hath the LORD helped us"?|Ebenezer|Bethel|Gilgal|Peniel|k=Eben-ezer
+1 Samuel 14:27|What did Jonathan taste that made his eyes brighten?|Honey|Wine|Figs|Manna|k=honeycomb eyes enlightened
+2 Samuel 4:4|Why was Mephibosheth lame?|He fell as his nurse fled with him|He was hurt in battle|He fell from a horse|He was born lame|k=nurse fell lame
+2 Samuel 23:16|What did three mighty men break through the Philistine host to bring David?|Water from the well of Bethlehem|The ark of God|Bread from Jerusalem|Goliath's shield|k=water well Beth-lehem
+1 Kings 10:22|What did Solomon's ships bring once in three years?|Gold, silver, ivory, apes and peacocks|Lions, bears, wheat and wine|Horses, camels, salt and oil|Pearls, purple, sheep and corn|x=once in three years~peacocks.
+1 Kings 11:3|How many wives did Solomon have?|Seven hundred|Three hundred|One hundred|Seventy
+2 Kings 2:23|What did the children of Bethel mock Elisha for?|His bald head|His long beard|His old coat|His slow walk|k=bald head
+2 Kings 5:12|Which rivers did Naaman think better than the waters of Israel?|Abana and Pharpar|Pison and Gihon|Tigris and Euphrates|Jordan and Kishon
+2 Kings 22:8|What did Hilkiah the high priest find in the house of the LORD?|The book of the law|The rod of Aaron|The sword of Goliath|The harp of David
+2 Chronicles 34:22|Which prophetess did king Josiah's men go to see?|Huldah|Deborah|Anna|Noadiah
+Ezra 7:6|Who was "a ready scribe in the law of Moses"?|Ezra|Baruch|Nehemiah|Shaphan
+Nehemiah 4:17|What did the builders of Jerusalem's wall hold in their other hand?|A weapon|A lamp|A scroll|A trumpet
+Esther 2:7|What was Esther's other name?|Hadassah|Jochebed|Asenath|Jedidah
+Esther 5:2|What did the king hold out to Esther when she came to him?|The golden sceptre|A silver cup|His ring|A royal robe
+Job 2:11|How many friends came to comfort Job?|Three|Four|Seven|Two
+Job 42:12|What did Job have in the end that numbered fourteen thousand?|Sheep|Camels|Oxen|Servants
+Job 42:14|Which of these was a daughter of Job?|Jemima|Dinah|Tamar|Michal
+F Psalms 84:10|I had rather be a doorkeeper in the house of my God, than|to dwell in the tents of wickedness|to sit upon a throne of gold|to sail upon the great sea|to rule over many cities
+F Psalms 133:1|Behold, how good and how pleasant it is for brethren to|dwell together in unity|sing together in the morning|work together in the field|walk together in the way
+F Proverbs 16:18|Pride goeth before destruction, and an haughty spirit before|a fall|a feast|a king|the dawn
+F Proverbs 17:22|A merry heart doeth good like|a medicine|a summer rain|a feast|a song in the night
+F Proverbs 25:11|A word fitly spoken is like|apples of gold in pictures of silver|the dew upon the grass|a lamp in a dark place|a crown upon the head of a king
+F Proverbs 27:17|Iron sharpeneth iron; so a man sharpeneth|the countenance of his friend|the sword of his master|the wit of his children|the plow of his field
+F Ecclesiastes 12:1|Remember now thy Creator in the days of|thy youth|thy sorrow|thy harvest|thy wealth
+F Isaiah 55:6|Seek ye the LORD while he may be|found|seen|silent|heard
+Isaiah 11:6|In Isaiah's words, who shall lead the calf, the young lion and the fatling?|A little child|A wise shepherd|A mighty king|An angel
+Jeremiah 13:23|Finish Jeremiah's question: "Can the Ethiopian change his skin, or the leopard his..."|spots|teeth|path|voice
+Jeremiah 36:4|Who wrote down the words of Jeremiah upon a roll of a book?|Baruch|Ezra|Gehazi|Shaphan
+Ezekiel 1:10|In Ezekiel's vision, each creature had the face of a man, a lion, an ox, and what else?|An eagle|A bear|A lamb|A serpent
+Daniel 4:33|What did king Nebuchadnezzar eat when he was driven from men?|Grass|Locusts|Wild honey|Acorns
+Jonah 4:11|How many people did the LORD say were in Nineveh who could not tell their right hand from their left?|More than sixscore thousand|About three thousand|Seven thousand|Ten thousand
+Micah 5:2|Which little town did Micah say a ruler of Israel would come from?|Bethlehem|Nazareth|Shiloh|Bethany|k=Beth-lehem
+Matthew 10:3|What was Matthew before he followed Jesus?|A publican|A fisherman|A shepherd|A tentmaker
+Mark 15:21|Who were the sons of Simon the Cyrenian?|Alexander and Rufus|James and John|Eleazar and Ithamar|Hophni and Phinehas
+Luke 1:5|Of which priest's daughters was Elisabeth?|Aaron|Eli|Zadok|Abiathar
+F Luke 2:52|And Jesus increased in wisdom and stature, and in favour with|God and man|the elders|the angels|kings and priests
+Luke 24:18|Which disciple on the road to Emmaus is named?|Cleopas|Matthias|Nathanael|Philip
+John 11:16|What was Thomas also called?|Didymus|Cephas|Barsabas|Boanerges
+John 18:1|Which brook did Jesus cross on the way to the garden?|Cedron|Cherith|Kishon|Besor
+John 21:11|How many great fishes were in the net Simon Peter drew to land?|An hundred and fifty and three|Threescore and ten|An hundred and twenty|Two hundred
+Acts 5:34|Which respected teacher of the law advised the council about the apostles?|Gamaliel|Nicodemus|Caiaphas|Apollos
+Acts 14:12|What did the people of Lystra call Barnabas and Paul?|Jupiter and Mercurius|Castor and Pollux|Moses and Elias|Caesar and Herod
+Acts 17:10-11|Which people "searched the scriptures daily" to see if Paul's words were so?|The Bereans|The Corinthians|The Athenians|The Romans|k=Berea searched|x=And the brethren~Berea:+and searched~so.
+Acts 17:23|What words were written on the altar Paul saw at Athens?|TO THE UNKNOWN GOD|TO THE KING OF KINGS|HOLINESS TO THE LORD|TO THE QUEEN OF HEAVEN
+Acts 18:2|Who were the husband and wife who made tents with Paul?|Aquila and Priscilla|Ananias and Sapphira|Zacharias and Elisabeth|Felix and Drusilla
+Acts 19:24|What did Demetrius of Ephesus make for Diana?|Silver shrines|Purple robes|Golden cups|Stone pillars
+Acts 26:28|Who told Paul, "Almost thou persuadest me to be a Christian"?|Agrippa|Felix|Festus|Pilate
+2 Timothy 1:5|What was the name of Timothy's grandmother?|Lois|Eunice|Lydia|Phebe
+Ephesians 6:17|In the armour of God, what is "the sword of the Spirit"?|The word of God|Faith|Prayer|Truth
+Ephesians 6:16|In the armour of God, what is the shield?|Faith|Salvation|Righteousness|Peace
+Hebrews 11:31|By faith, who "perished not" because she received the spies with peace?|Rahab|Ruth|Deborah|Esther
+Revelation 1:9|On which isle was John when he saw his visions?|Patmos|Cyprus|Crete|Melita
+Revelation 1:11|Which of these was one of the seven churches of Asia?|Philadelphia|Antioch|Corinth|Philippi
+Revelation 3:14-16|Which church was "neither cold nor hot"?|Laodicea|Ephesus|Smyrna|Sardis|k=Laodiceans|x=And unto the angel~write;+So then~hot,
+Revelation 21:1|Finish what John saw: "And I saw a new heaven and a..."|new earth|bright sun|golden throne|white cloud
+Acts 27:14|What was the name of the stormy wind that caught Paul's ship?|Euroclydon|Leviathan|Bethabara|Mammon

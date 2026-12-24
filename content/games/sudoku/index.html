@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Sudoku</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+#msg span{white-space:nowrap;padding:6px 12px}
+#mid{flex:1;min-height:0;display:grid;place-items:center;padding:6px 0}
+#grid{position:relative;display:grid;background:#17524c;border-radius:14px;padding:4px;box-shadow:0 5px 0 #0d3532,0 12px 22px rgba(5,35,45,.45);touch-action:none;color:var(--dark)}
+/* Given squares are raised ivory tiles. Her own are written on the flat paper: slanted, green and underlined. */
+.c{position:relative;display:grid;place-items:center;background:#fffef8;box-shadow:inset 0 0 0 .5px #b9ad8c;overflow:hidden}
+.c b,.c i.own{position:absolute;inset:0;display:grid;place-items:center;font:800 var(--f)/1 var(--round);padding-top:.09em}
+.c.given b{inset:2px;border-radius:calc(var(--c)*.14);background:linear-gradient(#f8ebca,#ecd5a0);box-shadow:inset 0 1.5px 0 #fffaea,inset 0 calc(var(--c)*-.05) 0 #c9a869;padding-top:.02em}
+.c i.own{font-weight:700;color:#0d6a58;transform:skewX(-11deg)}
+.c i.own::after{content:"";position:absolute;left:27%;right:27%;bottom:7%;height:max(2px,calc(var(--c)*.045));border-radius:3px;background:#1c9a80}
+.c svg{width:82%;height:82%;display:block}.c.pic b,.c.pic i.own{padding:0}.c.pic i.own{transform:none}
+.c.near{background:#d3ebe2}.c.near.given b{background:linear-gradient(#e9ebcb,#d5d7a4)}
+.c.same,.c.same.near{background:#ffe58c}.c.same.given b{background:linear-gradient(#ffe88f,#ffcf4d);box-shadow:inset 0 1.5px 0 #fff6cf,inset 0 calc(var(--c)*-.05) 0 #d79b1b}
+.c.sel::before,.c.show::before,.c.clash::before{content:"";position:absolute;inset:1px;border:max(3px,calc(var(--c)*.07)) solid #f0572f;border-radius:calc(var(--c)*.15);z-index:2;pointer-events:none}
+.c.clash::before,.c.two::before{border-style:dashed}
+.c.show::before{animation:pulse .7s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
+.c.new i.own{animation:pop .28s}@keyframes pop{0%{scale:.5}70%{scale:1.15}}
+.c .no{position:absolute;inset:0;display:grid;place-items:center;font:700 var(--f)/1 var(--round);padding-top:.09em;color:#b3261e;animation:shake .35s;z-index:3;background:#ffe3da}
+.c .no svg.p{opacity:.55}.c .no svg.x{position:absolute;right:1px;top:1px;width:max(15px,calc(var(--c)*.3));height:max(15px,calc(var(--c)*.3));background:#b3261e;border-radius:50%}
+.c u{position:absolute;inset:2px 3px;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);text-decoration:none;font:700 calc(var(--c)*.33)/1 "Atkinson Hyperlegible",sans-serif;color:#3b5a55;place-items:center}
+.c u s{text-decoration:none}.c u s.on{background:#ffd45e;border-radius:3px;color:#17322f}
+/* thick lines between boxes */
+.c.r{margin-right:3px}.c.d{margin-bottom:3px}
+#pad{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;padding:4px 10px 8px;width:100%;max-width:520px;align-self:center;touch-action:none}
+#pad button{position:relative;flex:0 0 calc((100% - 36px)/5);height:60px;border-radius:18px;background:linear-gradient(#fffef9,#f3e6c8);color:var(--dark);font:800 38px/1 var(--round);display:grid;place-items:center;box-shadow:0 4px 0 #cfae72,0 8px 12px rgba(5,35,45,.35)}
+#pad svg{height:86%;aspect-ratio:1;display:block}
+#pad[data-s="4"] button{flex-basis:calc((100% - 27px)/4);height:84px;font-size:50px}#pad[data-s="6"] button{flex-basis:calc((100% - 45px)/6);height:74px;font-size:42px}
+#pad button.held{background:linear-gradient(#ffe88f,#ffcf4d);transform:translateY(-5px);box-shadow:0 0 0 4px #f0572f,0 9px 0 #cfae72}
+#pad button.show{animation:glow .7s ease-in-out infinite alternate;box-shadow:0 0 0 4px #f0572f,0 4px 0 #cfae72}
+#pad button.full{background:#cfd3c4;box-shadow:0 4px 0 #98a294;color:#5f706c}#pad button.full svg.p{opacity:.4}
+#pad .tick{position:absolute;right:-3px;top:-6px;width:27px;height:27px;border-radius:50%;background:#1c7d6c;border:2px solid #fffdf4}
+#tools.two{grid-template-columns:1fr 1fr;max-width:380px}
+#notes[aria-pressed=true]{background:linear-gradient(#ffe88f,#ffcf4d);box-shadow:0 0 0 4px #f0572f,0 5px 0 #cfae72}
+#sheet.set{gap:12px;padding:18px 18px 22px;grid-template-columns:1fr 1fr}#sheet.set>*{grid-column:1/-1}#sheet.set h2{font-size:32px}#sheet.set .big.plain{grid-column:auto;font-size:19px;padding:8px 10px}
+@media (max-height:700px){#pad{gap:5px;padding:2px 6px 6px}#pad[data-s="9"] button{flex-basis:calc((100% - 40px)/9);height:56px;font-size:32px;border-radius:12px}#pad[data-s="4"] button{height:64px;font-size:42px}#pad[data-s="6"] button{height:60px;font-size:38px}#mid{padding:3px 0 5px}header{padding-top:6px}#tools{padding-bottom:12px}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="msg" role="status"><span></span></div>
+<div id="mid"><div id="grid"></div></div>
+<div id="pad"></div>
+<div id="tools">
+<button id="undo"><svg viewBox="0 0 32 32"><path d="M12 6l-7 7 7 7M6 13h12a8 8 0 0 1 0 15h-5"/></svg>Undo</button>
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="notes" aria-pressed="false"><svg viewBox="0 0 32 32"><path d="M5 27l2-8L21 5l6 6-14 14zM18 8l6 6"/></svg><span>Notes</span></button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="engine.js"></script><script src="levels.js"></script><script src="pictures.js"></script>
+<script>{
+/* n: levels finished. pics: null until she chooses (then small puzzles use pictures, 6x6 use numbers).
+   g: this puzzle {q: the level itself (digits are given, letters are answers), v: what is on the board now, m: pencil notes as bits, p: picture set}
+   h: earlier boards for Undo, each one "board|notes" */
+const KEY='sudoku-1';let S={n:0,g:null,h:[],sound:true,show:true,pics:null};
+let sz=4,A=[],Q=[],sel=-1,held=0,pencil=false,tip=null,oops=null,fresh1=-1,busy=false,timer=0,C1=40;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+
+/* ---------- Pictures and how to speak of them ---------- */
+const SETS=[['sunflower','rose','clover','tulip'],['strawberry','lemon','grapes','watermelon'],['bluebird','rose','butterfly','sunflower'],['ladybug','tulip','lemon','grapes']],SIX=['rose','sunflower','clover','butterfly','bluebird','tulip'];
+$('defs').innerHTML=HUEDEFS+Object.entries(PICS).map(([k,s])=>`<symbol id="i-${k}" viewBox="-5 -3 110 116">${s}</symbol>`).join('');
+const pics=()=>sz===9?false:S.pics===null?sz===4:S.pics,name=d=>sz===4?SETS[S.g.p][d-1]:SIX[d-1];
+const face=d=>pics()?`<svg class="p" aria-hidden="true"><use href="#i-${name(d)}"/></svg>`:d;
+const many=d=>pics()&&name(d)==='grapes',one=d=>pics()?(many(d)?'grapes':'a '+name(d)):(d===8?'an 8':'a '+d),the=d=>pics()?'the '+name(d):''+d,all=d=>pics()?(many(d)?'grapes':name(d).replace(/y$/,'ie')+'s'):d+'s',verb=(d,a,b)=>many(d)?b:a;
+const thing=()=>pics()?'picture':'number';
+
+/* ---------- Levels. After the last one, the later puzzles come round again with their numbers swapped and the board turned ---------- */
+const NEW=LEVELS.length,BACK=120;
+const digit=c=>c>'9'?c.charCodeAt(0)-96:+c;
+function level(n){if(n<NEW)return LEVELS[n];const k=n-NEW,q=LEVELS[NEW-BACK+k%BACK],turn=1+(k/BACK|0);let s=(n*7919)%2147483647+1;const to=[1,2,3,4,5,6,7,8,9];
+ for(let i=9;i>1;){s=(s*16807)%2147483647;const j=s%i--;[to[i],to[j]]=[to[j],to[i]]}
+ return Array.from({length:81},(_,i)=>{const y=i/9|0,x=i%9,c=q[turn%2?x*9+y:80-i],d=to[digit(c)-1];return c>'9'?String.fromCharCode(96+d):d}).join('')}
+function fresh(){const q=level(S.n),v=[...q].map(c=>c>'9'?0:+c);S.g={q,v,m:q.length===81?Array(81).fill(0):[],p:Math.floor(S.n/3)%SETS.length};S.h=[];save()}
+/* read the level out of the saved puzzle, so the page never needs the level list for a game already begun */
+function open(){A=[...S.g.q].map(digit);Q=[...S.g.q].map(c=>c<='9');sz=Math.sqrt(A.length);sel=fresh1=-1;held=0;pencil=false;tip=oops=null;busy=false;clearTimeout(timer);build()}
+
+/* ---------- Drawing ---------- */
+function build(){const {w,h}=Sud.shape(sz),G=$('grid');G.innerHTML=A.map((_,i)=>`<div class="c" data-i="${i}"></div>`).join('');G.style.gridTemplateColumns=`repeat(${sz},auto)`;
+ G.dataset.s=$('pad').dataset.s=sz;[...G.children].forEach((e,i)=>{const x=i%sz,y=i/sz|0;e.edge=(x%w===w-1&&x<sz-1?' r':'')+(y%h===h-1&&y<sz-1?' d':'')});
+ $('pad').innerHTML=Array.from({length:sz},(_,i)=>`<button data-d="${i+1}"></button>`).join('');$('notes').hidden=sz<9;$('tools').classList.toggle('two',sz<9);size();draw()}
+function size(){const m=$('mid'),cs=getComputedStyle(m),{w,h}=Sud.shape(sz),room=(a,k)=>(a-8-(sz/k-1)*3)/sz,G=$('grid');paint(Math.floor(S.n/3)%SCENES.length);
+ C1=Math.floor(Math.max(20,Math.min(room(m.clientWidth-8,w),room(m.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)-5,h),sz===9?62:sz===6?84:104)));G.style.setProperty('--c',C1+'px');G.style.setProperty('--f',Math.round(C1*(sz===9?.84:.76))+'px');
+ for(const e of G.children){const r=e.edge.includes('r'),d=e.edge.includes('d');e.style.width=e.style.height=C1+'px'}}
+const count=d=>S.g.v.filter(x=>x===d).length,spoken=d=>pics()?name(d):d;
+function draw(){const {v,m}=S.g,{peers}=Sud.shape(sz),P=pics(),cur=tip?tip.d:held||(sel>=0?v[sel]:0),near=tip?(tip.u?tip.u.c:peers[tip.i]):sel>=0?peers[sel]:[];
+ [...$('grid').children].forEach((e,i)=>{const d=v[i];let c='c'+e.edge+(P?' pic':'')+(Q[i]?' given':'');if(near.includes(i)||i===sel)c+=' near';if(cur&&d===cur)c+=' same';
+  if(tip&&(tip.i===i||tip.two&&tip.two.includes(i)))c+=' show'+(tip.i===i?'':' two');else if(oops&&oops.hit===i)c+=' clash';else if(i===sel&&!tip)c+=' sel';if(i===fresh1)c+=' new';
+  const inside=oops&&oops.i===i?`<span class="no">${face(oops.d)}<svg class="x" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg></span>`:Q[i]?`<b>${face(d)}</b>`:d?`<i class="own">${face(d)}</i>`:m[i]?'<u>'+[1,2,3,4,5,6,7,8,9].map(k=>m[i]>>(k-1)&1?`<s${k===cur?' class="on"':''}>${k}</s>`:'<s></s>').join('')+'</u>':'';
+  if(e.className!==c)e.className=c;if(e.was!==inside){e.innerHTML=inside;e.was=inside}
+  e.setAttribute('aria-label',`Row ${(i/sz|0)+1}, column ${i%sz+1}: ${d?spoken(d)+(Q[i]?', given':''):'empty'}`)});
+ for(const b of $('pad').children){const d=+b.dataset.d,full=count(d)>=sz,on=held===d,h=face(d)+(full?'<svg class="tick" viewBox="0 0 24 24"><path d="M6 12.500l4 4 8-9" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/></svg>':'');
+  if(b.was!==h){b.innerHTML=h;b.was=h}b.className=(full?'full':on?'held':'')+(tip&&tip.d===d&&!tip.wrong?' show':'');b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',spoken(d)+(full?', all placed':''))}
+ $('title').textContent='Level '+(S.n+1);$('undo').disabled=busy||!S.h.length;$('notes').setAttribute('aria-pressed',pencil);$('notes').lastElementChild.textContent=pencil?'Notes on':'Notes'}
+
+/* ---------- Play ---------- */
+const snap=()=>{S.h.push(S.g.v.join('')+'|'+S.g.m.join());if(S.h.length>120)S.h.shift()};
+const calmDown=()=>{clearTimeout(timer);oops=tip=null;fresh1=-1};
+/* kindly says why not, using a square she can see */
+function wrong(i,d){const {of}=Sud.shape(sz),{v}=S.g;let why='',hit=-1;for(const k of['row','column','box']){const u=of[i].find(u=>u.k===k),j=u.c.find(j=>j!==i&&v[j]===d);if(j!==undefined){why=`This ${k} already has ${one(d)}.`;hit=j;break}}
+ oops={i,d,hit};tone(262,233);say(why||`Not ${the(d)} here. Try another.`);draw();timer=setTimeout(()=>{oops=null;draw()},1500)}
+function put(i,d){const g=S.g,{peers,of}=Sud.shape(sz);if(S.show&&A[i]!==d)return wrong(i,d);
+ snap();if(g.v[i]===d){g.v[i]=0;save();tone(294);say('');return draw()}
+ g.v[i]=d;if(sz===9){g.m[i]=0;for(const j of peers[i])g.m[j]&=~(1<<(d-1))}save();fresh1=i;say('');
+ const right=g.v.every((x,j)=>x===A[j]),line=of[i].some(u=>u.c.every(j=>g.v[j]===A[j]));
+ if(count(d)>=sz){if(held===d)held=0;if(!right)say(`All the ${all(d)} are in.`)}
+ const r=$('grid').children[i].getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,line?10:4,line?80:36);
+ if(right){busy=true;sel=-1;held=0;draw();tone(523,659,784);timer=setTimeout(win,900);return}
+ if(line)tone(523,659,784);else tone(440+d*24);
+ if(!g.v.includes(0))say('Nearly. Hint shows what to change.');
+ else if(S.n<2&&S.h.length===1)say(`Every row needs one of each.`);
+ draw()}
+function note(i,d){snap();S.g.m[i]^=1<<(d-1);save();tone(520);say('');draw()}
+const mine=i=>!Q[i]&&(!S.g.v[i]||!S.show);
+function tapSquare(i){if(busy)return;const {v}=S.g;calmDown();
+ if(held&&mine(i)){sel=i;return pencil&&!v[i]?note(i,held):put(i,held)}
+ if(held){say('That square is filled already.');return draw()}
+ sel=i;tone(392);say(S.n<2&&!v[i]?`Now tap a ${thing()} below.`:'');draw()}
+function tapNumber(d){if(busy)return;const {v}=S.g;calmDown();
+ if(held){held=held===d?0:d;if(count(d)>=sz)held=0;sel=-1;tone(392);say(held?ready(d):'');return draw()}
+ if(sel>=0&&mine(sel)&&!(pencil&&v[sel]))return pencil?note(sel,d):put(sel,d);
+ if(count(d)>=sz){say(`All the ${all(d)} are in.`);return draw()}
+ held=d;sel=-1;tone(392);say(ready(d));draw()}
+const ready=d=>`Now tap squares for ${the(d)}.`;
+/* A finger may wobble a little: what counts is where it came down */
+for(const [id,pick] of[['grid',t=>t.closest('.c')],['pad',t=>t.closest('button')]]){let at=null;const e=$(id);
+ e.onpointerdown=p=>{if(!p.isPrimary)return;const t=pick(p.target);at=t&&{t,x:p.clientX,y:p.clientY}};e.onpointercancel=()=>{at=null};
+ addEventListener('pointerup',p=>{const a=at;if(!p.isPrimary)return;at=null;if(a&&Math.hypot(p.clientX-a.x,p.clientY-a.y)<32)id==='grid'?tapSquare(+a.t.dataset.i):tapNumber(+a.t.dataset.d)})}
+/* keyboard and screen reader presses arrive as clicks with no pointer */
+$('pad').onclick=e=>{const b=e.target.closest('button');if(b&&e.detail===0&&!e.pointerType)tapNumber(+b.dataset.d)};
+
+/* First press shows the square and says why. Pressing again fills it in. */
+function hint(){if(busy)return;const {v}=S.g;clearTimeout(timer);oops=null;
+ if(tip){const t=tip;calmDown();held=0;sel=t.i;if(!t.wrong)return put(t.i,t.d);snap();v[t.i]=0;save();tone(392);say('');return draw()}
+ fresh1=-1;pencil=false;held=0;const bad=v.findIndex((d,i)=>d&&d!==A[i]);
+ if(bad>=0)tip={i:bad,d:v[bad],wrong:true};else tip=Sud.step(v,sz,sel)||(i=>({i,d:A[i],why:5}))(v.indexOf(0));
+ sel=tip.i;tone(440,554);const {d,why,u,has}=tip,D=the(d);
+ say(tip.wrong?'Not this one. Tap Hint to clear it.':why===0?`This ${u.k} just needs ${D}.`:why===1||why===2?(pics()?`The only place for ${D}.`:`In this ${u.k}, ${D} can only go here.`):why===3?`Only ${D} ${verb(d,'fits','fit')} here.`:why===4?`These two are ${has.sort().join(' and ')}, so ${D} goes here.`:`${D[0].toUpperCase()+D.slice(1)} ${verb(d,'goes','go')} here.`);draw()}
+/* with Show mistakes on, going back never brings a wrong number back */
+const tidy=()=>{let k=0;S.g.v.forEach((d,i)=>{if(d&&d!==A[i]){S.g.v[i]=0;k++}});return k};
+function undo(){if(busy||!S.h.length)return;const was=S.g.v.join()+S.g.m.join();do{const [a,b]=S.h.pop().split('|');S.g.v=[...a].map(Number);S.g.m=b?b.split(',').map(Number):[];if(S.show)tidy()}while(S.h.length&&S.g.v.join()+S.g.m.join()===was);
+ calmDown();sel=-1;say('');tone(330);save();draw()}
+$('undo').onclick=undo;$('hint').onclick=hint;
+$('notes').onclick=()=>{if(busy)return;calmDown();pencil=!pencil;tone(392);say(pencil?'Notes: small numbers to remember.':'');draw()};
+
+/* ---------- Finishing, and the settings sheet ---------- */
+const start=()=>{$('sheet').className='';fresh();open();say(S.n===0?`Tap an empty square, then a ${thing()}.`:S.n===20?'A little bigger: use 1 to 6.':S.n===70?'The full size: use 1 to 9.':'')};
+function win(){const p=S.n%3,ve=VERSES[(Math.floor(S.n/3)+5)%VERSES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;fresh();$('sheet').className='';sheet(`<h2>Well done!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:p===1?'One more level finishes the verse.':'Two more levels finish the verse.'}</p>`,[['Next',start],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+function settings(){if(busy)return;calmDown();draw();const back=()=>{$('sheet').className=''};$('sheet').className='set';
+ sheet(`<h2>Sudoku</h2><p>Every row, column and box gets each ${thing()} once.</p>`+toggle('sSound','Sounds','Soft taps and chimes',S.sound)+toggle('sShow','Show mistakes','Wrong ones do not stay',S.show)+(sz<9?toggle('sPics','Pictures','In place of numbers',pics()):''),
+  [['Done',back],['Start this level again',start],['Start over from level 1',sure]]);
+ const flip=(id,f)=>{if($(id))$(id).onclick=()=>{f();save();draw();settings();$(id).focus()}};
+ flip('sSound',()=>{S.sound=!S.sound});flip('sPics',()=>{S.pics=!pics();say('')});flip('sShow',()=>{S.show=!S.show;if(S.show&&tidy())say('')})}
+function sure(){$('sheet').className='';sheet('<h2>Start over?</h2><p>This goes back to level 1. You are on level '+(S.n+1)+' now.</p>',[['Keep my level',()=>{}],['Yes, start over',()=>{S.n=0;start()}]])}
+$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* ---------- Opening: check everything that was saved, and keep whatever is sound ---------- */
+function sound(g){if(!g||typeof g.q!=='string'||![16,36,81].includes(g.q.length)||!/^[1-9a-i]+$/.test(g.q))return false;const s=Math.sqrt(g.q.length),a=[...g.q].map(digit),ok=(d,m)=>Number.isInteger(d)&&d>=0&&d<=m;
+ return a.every(d=>d<=s)&&Sud.shape(s).units.every(u=>new Set(u.c.map(i=>a[i])).size===s)&&Array.isArray(g.v)&&g.v.length===s*s&&g.v.every((d,i)=>ok(d,s)&&(g.q[i]>'9'||d===a[i]))&&Array.isArray(g.m)&&g.m.length===(s===9?81:0)&&g.m.every(m=>ok(m,511))&&ok(g.p,SETS.length-1)}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'){if(Number.isInteger(o.n)&&o.n>=0&&o.n<1e6)S.n=o.n;S.sound=o.sound!==false;S.show=o.show!==false;S.pics=typeof o.pics==='boolean'?o.pics:null;
+ if(sound(o.g)){S.g={q:o.g.q,v:o.g.v,m:o.g.m,p:o.g.p};
+  const past=e=>{if(typeof e!=='string')return false;const [a,b='']=e.split('|');return sound({...S.g,v:[...a].map(Number),m:b?b.split(',').map(Number):[]})};if(Array.isArray(o.h)&&o.h.every(past))S.h=o.h}}}catch(e){}
+if(S.g&&S.g.v.every((d,i)=>d===digit(S.g.q[i]))){S.n++;S.g=null}
+if(!S.g)start();else{open();if(S.show&&tidy()){save();draw()}if(!S.n&&!S.h.length)say(`Tap an empty square, then a ${thing()}.`)}
+new ResizeObserver(()=>{if(S.g)size()}).observe($('mid'));
+window.GAME={get S(){return S},get A(){return A},get Q(){return Q},get size(){return sz},get cell(){return C1},get tip(){return tip},get held(){return held},level,sound,go(n){$('veil').hidden=true;S.n=n;start()}};
+}</script></body></html>

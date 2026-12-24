@@ -9,7 +9,7 @@ header button{background:var(--pine);border-radius:25px;min-height:50px;padding:
 #pics{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));align-content:start;gap:16px;padding:12px 14px 24px}
 #pics button{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#fffef9,#f8eed6);color:var(--dark);border-radius:24px;padding:8px 8px 10px;box-shadow:0 6px 0 #cfae72,0 12px 20px rgba(5,35,45,.4);font:700 20px/1.15 var(--round)}
 #pics button:active{transform:translateY(3px)}
-#pics svg{display:block;width:100%;aspect-ratio:3/4;border-radius:17px;margin-bottom:7px}
+#pics svg{display:block;width:100%;aspect-ratio:3/4;border-radius:17px;margin-bottom:7px;background:#fffdf4}
 #pics small{display:block;font:16px/1.25 "Atkinson Hyperlegible",Verdana,sans-serif}
 #mid{flex:1;min-height:0;display:grid;place-items:center;padding:8px 0 4px}
 #page{position:relative;background:#fff;border-radius:6px;box-shadow:0 0 0 6px #fffdf4,0 0 0 9px #cfae72,0 12px 24px 8px rgba(5,35,45,.4);touch-action:none}
@@ -34,7 +34,7 @@ header button{background:var(--pine);border-radius:25px;min-height:50px;padding:
 <div id="colors"></div>
 </section>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
-<script src="../shared/garden.js"></script><script src="pictures.js"></script>
+<script src="../shared/garden.js"></script><script src="pictures.js"></script><script src="pictures-2.js"></script>
 <script>{
 /* p[picture] = the areas already colored, by position; done[picture] = times finished */
 const KEY='coloring-1',LINE='#3b2a20',NS='http://www.w3.org/2000/svg';let S={at:null,p:{},done:{},wins:0,sound:true},pic=null,col=1,spots=[],box=0,over=false,busyId=null,swept=false;
@@ -90,8 +90,13 @@ function win(){over=true;const id=pic.id,p=S.wins%3,ve=VERSES[(Math.floor(S.wins
 function open(id){pic=ART_PICS.find(q=>q.id===id);if(!S.p[id]||S.p[id].length>=pic.s.length)S.p[id]=[];S.at=id;save();over=false;busyId=null;spots=measure(pic);col=1;while(!leftOf(col))col++;
  $('choose').hidden=true;$('game').hidden=false;paint(ART_PICS.indexOf(pic)%SCENES.length);say(S.p[id].length?`Color the areas marked ${col}.`:`Tap every area marked ${col}.`);colors();size();page()}
 function menu(){S.at=null;save();$('game').hidden=true;$('choose').hidden=false;paint(0);
- $('pics').innerHTML=ART_PICS.map((p,k)=>{const g=S.p[p.id]||[],all=g.length>=p.s.length;return`<button data-k="${p.id}">${draw(p,(i,c)=>g.includes(i)?`url(#m${k}_${c})`:g.length?'#fff':mix(p.pal[c-1],255,.72),'m'+k+'_',2.4)}${p.name}<small>${all?'Finished':g.length?`${g.length} of ${p.s.length} colored`:'New'}</small></button>`}).join('');
- $('pics').querySelectorAll('button').forEach(b=>b.onclick=()=>ask(b.dataset.k))}
+ thumbs.disconnect();$('pics').innerHTML=ART_PICS.map((p,k)=>{const g=S.p[p.id]||[],all=g.length>=p.s.length;return`<button data-k="${p.id}"><svg viewBox="0 0 300 400"></svg>${p.name}<small>${all?'Finished':g.length?`${g.length} of ${p.s.length} colored`:'New'}</small></button>`}).join('');
+ $('pics').querySelectorAll('button').forEach(b=>{b.onclick=()=>ask(b.dataset.k);thumbs.observe(b)});
+ /* come back to the picture she was just coloring, not to the top of the list */
+ if(pic)$('pics').querySelector(`[data-k="${pic.id}"]`).scrollIntoView({block:'center'})}
+/* the small pictures are drawn just before they scroll into view, so a long list still opens at once */
+const thumbs=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const b=e.target;thumbs.unobserve(b);const k=ART_PICS.findIndex(q=>q.id===b.dataset.k),p=ART_PICS[k],g=S.p[p.id]||[];
+ b.querySelector('svg').outerHTML=draw(p,(i,c)=>g.includes(i)?`url(#m${k}_${c})`:g.length?'#fff':mix(p.pal[c-1],255,.72),'m'+k+'_',2.4)}),{root:$('pics'),rootMargin:'500px 0px'});
 function ask(id){const p=ART_PICS.find(q=>q.id===id),g=S.p[id]||[];if(!g.length)return open(id);const all=g.length>=p.s.length;
  sheet(`<h2>${p.name}</h2><p>${all?'You finished this one.':`${g.length} of ${p.s.length} areas are colored.`}</p>`+toggle('sS','Sounds','Soft taps and chimes',S.sound),[...(all?[]:[['Carry on',()=>open(id)]]),[all?'Color it again':'Start it again',()=>{S.p[id]=[];open(id)}],['Back',()=>{}]]);$('sS').onclick=()=>{S.sound=!S.sound;save();ask(id)}}
 $('title').onclick=()=>{if(!over)menu()};$('back').onclick=$('back2').onclick=()=>{save();goHome()};

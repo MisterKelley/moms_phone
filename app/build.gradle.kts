@@ -11,8 +11,8 @@ android {
         applicationId = "com.axiomaticroute.homescreen"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         // Where the phone looks for new tiles and games. Override for testing: -PcontentUrl=http://10.0.2.2:8000/
         val url = (project.findProperty("contentUrl") as String?) ?: "https://raw.githubusercontent.com/MisterKelley/moms_phone/main/content/"
         buildConfigField("String", "CONTENT_URL", "\"$url\"")

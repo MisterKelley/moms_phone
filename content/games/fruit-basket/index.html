@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Fruit Basket</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+/* the goal bar is a woven basket with a name tag for each thing to gather */
+#goal{position:relative;flex:none;align-self:center;margin:8px 10px 0;padding:17px 12px 9px;display:flex;justify-content:center;gap:9px;border-radius:14px 14px 28px 28px;box-shadow:0 5px 0 #7d4a1c,0 10px 18px rgba(5,35,45,.35);background:#c98f4a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='24'%3E%3Crect width='36' height='24' fill='%239a622b'/%3E%3Cg fill='%23dba35c' stroke='%238a5423'%3E%3Crect x='1' y='1' width='16' height='10' rx='4.500'/%3E%3Crect x='19' y='13' width='16' height='10' rx='4.500'/%3E%3C/g%3E%3Cg fill='%23c4853f' stroke='%238a5423'%3E%3Crect x='19' y='1' width='16' height='10' rx='4.500'/%3E%3Crect x='1' y='13' width='16' height='10' rx='4.500'/%3E%3C/g%3E%3C/svg%3E")}
+#goal::before{content:"";position:absolute;left:-7px;right:-7px;top:0;height:13px;border-radius:7px;border:1px solid #8a5423;background:repeating-linear-gradient(115deg,#f0c281 0 9px,#cf9550 9px 12px,#e2ad68 12px 18px,#b87a38 18px 20px)}
+.want{display:flex;align-items:center;gap:5px;height:50px;padding:0 13px 0 7px;border-radius:16px;background:linear-gradient(#fffef9,#faf0d8);color:var(--dark);font:800 29px/1 var(--round);box-shadow:0 2px 0 #6e4117}
+.want svg{width:40px;height:42px;flex:none}.want b{min-width:1.15em;text-align:center;padding-top:.08em}.want.done b{padding:0;display:grid;place-items:center}.want.done b svg{width:32px;height:32px}
+#mid{flex:1;min-height:0;display:grid;place-items:center;padding:8px 0 4px}
+#board{position:relative;touch-action:none}
+#plate{position:absolute;left:-7px;top:-7px;overflow:visible;pointer-events:none}
+.layer{position:absolute;inset:-7px;pointer-events:none}#rain{overflow:hidden;border-radius:16px}
+.p,.leaf,.fx{position:absolute;left:7px;top:7px;width:var(--c);height:var(--c);will-change:transform}
+.p i{position:absolute;inset:1px;display:block;transition:transform .15s}.p svg,.leaf svg{display:block;width:100%;height:100%}
+.leaf{will-change:auto}
+.p.on i{transform:scale(1.14)}
+.p.on::before,.p.hint::before{content:"";position:absolute;inset:1px;border-radius:13px;background:#fff1b8;box-shadow:0 0 0 4px #ff7a59}
+.p.hint::before{box-shadow:0 0 0 4px #ff7a59,0 0 14px 6px #ffd45e}
+.p.hint i{animation:wig .62s ease-in-out infinite alternate}@keyframes wig{from{transform:translate(calc(var(--dx)*-3px),calc(var(--dy)*-3px)) rotate(-4deg)}to{transform:translate(calc(var(--dx)*8px),calc(var(--dy)*8px)) rotate(5deg)}}
+.fx{border-radius:50%;opacity:0}
+@media (max-height:640px){header{padding:6px 12px 2px}#goal{margin-top:2px;padding:14px 12px 5px}.want{height:40px;font-size:26px}.want svg{width:34px;height:36px}#mid{padding:0}#msg{min-height:32px}#tools{padding-top:3px;padding-bottom:8px}#tools button{min-height:56px}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="goal" role="img"></div>
+<div id="mid"><div id="board"><svg id="plate" aria-hidden="true"></svg><div id="leaves" class="layer"></div><div id="rain" class="layer"></div><div id="over" class="layer"></div></div></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="undo"><svg viewBox="0 0 32 32"><path d="M12 6l-7 7 7 7M6 13h12a8 8 0 0 1 0 15h-5"/></svg>Undo</button>
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="mix"><svg viewBox="0 0 32 32"><path d="M4 9h5c7 0 7 14 14 14h4M4 23h5c3 0 4-2 6-5M18 13c1-2 3-4 5-4h4M23 5l4 4-4 4M23 19l4 4-4 4"/></svg>Shuffle</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="engine.js"></script>
+<script>{
+/* ---------- Fruit, drawn like the Garden Tiles pictures: [view box, art]. Every kind has its own outline as well as its own color. ---------- */
+const FRUIT=[
+['4 6 92 100',F('M50 100C24 86 10 58 20 42q10-14 30-6q20-8 30 6c10 16-4 44-30 58z','red')+[[34,56],[50,52],[66,56],[41,70],[59,70],[50,84]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="2.4" ry="3.6" fill="#ffe58a"/>`).join('')+F('M50 40Q34 52 24 38q10-2 14-8q-8-4-8-10q14 0 20 10q6-10 20-10q0 6-8 10q4 6 14 8q-10 14-26 2z','grn')+L('M50 28q0-10 7-15','#1c6a30',5)+G1(27,56,4,9,15)],
+['0 3 100 100',F('M12 78q-4-6 2-10q0-34 34-42q14-3 24 2q8-8 14-2t-1 13q6 24-12 40q-22 18-46 6q-9 2-15-7z','yel')+F('M62 26q2-18 26-16q-4 20-26 16z','grn')+G1(36,46,13,5,-42)],
+['3 5 94 100',C(50,60,38,'org')+F('M50 24q10-18 32-10q-8 20-32 10z','grn')+L('M50 26l0-8','#5a2e12',5)+G1(34,44,11,6)+'<g fill="#c9520a" opacity=".5"><circle cx="62" cy="74" r="2"/><circle cx="50" cy="82" r="2"/><circle cx="72" cy="62" r="2"/><circle cx="58" cy="60" r="2"/></g>'],
+['0 18 100 98',F('M4 38q46 14 92 0q-2 56-46 58Q6 94 4 38z','grn')+`<path d="M11 44q39 9 78 0q-6 42-39 44Q17 86 11 44z" fill="#f4fbd8"/><path d="M16 46q34 7 68 0q-7 34-34 36Q23 80 16 46z" fill="url(#red)"/>`+[[34,56],[50,60],[66,56],[42,70],[58,70]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="3" ry="4.6" fill="#3a1410"/>`).join('')],
+['1 3 98 102',L('M52 26q-2-10 6-18','#5a2e12',6)+F('M52 22q12-2 15 12q2 14 11 24q12 14 6 28q-8 16-34 16t-34-16q-6-14 6-28q9-10 11-24q4-12 19-12z','grn')+F('M58 16q8-14 28-8q-8 18-28 8z','teal')+G1(33,66,6,12,25)+'<g fill="#1c6a30" opacity=".45"><circle cx="58" cy="80" r="2"/><circle cx="68" cy="70" r="2"/><circle cx="50" cy="90" r="2"/><circle cx="60" cy="62" r="2"/></g>'],
+['1 1 98 98',L('M50 30V8','#5a2e12',6)+F('M52 22q12-18 34-10q-6 20-34 10z','grn')+[[26,42],[50,40],[74,42],[36,60],[62,60],[50,78]].map(([x,y])=>C(x,y,15,'pur')+G1(x-5,y-6,4,3)).join('')],
+['4 9 92 92',C(50,56,41,'blu')+F('M50 24l7 13 15-3-5 14 12 9-14 5 1 15-13-7-13 9-1-15-15-3 11-11-7-13 15 1z','blu')+'<path d="M50 38l5 9 10-1-4 8 7 7-10 2 0 9-8-5-8 6-1-10-9-3 7-6-4-9 10 2z" fill="#12306e"/>'+G1(23,44,4,9,28)]];
+const PIE=['0 8 100 92',L('M34 24q-6-6 0-13M52 20q-6-6 0-13M70 24q-6-6 0-13','#b9a78a',4.5)+F('M10 62h80l-9 28q-1 4-6 4H25q-5 0-6-4z','teal')+F('M4 62Q8 32 50 30t46 32q-2 6-9 4q-5 7-12 1q-6 7-13 0q-6 7-12 0t-12 0q-7 7-13 0q-7 6-12-1q-7 2-9-4z','org')+L('M38 44l-5 10M50 42v12M62 44l5 10','#8a2f06',5)+G1(24,46,9,4,-32)+L('M26 78h48','#c9f7ee',4)];
+const LEAF='<rect x="3" y="3" width="94" height="94" rx="18" fill="#dff0b8"/><g opacity=".78">'+[0,90,180,270].map(a=>`<g transform="rotate(${a} 50 50)">${F('M4 6Q32 0 46 20Q44 40 24 44Q2 34 4 6z','grn')}${L('M9 11L34 33M17 18l1 12M24 24l12-3','#e4f7b8',2.6)}</g>`).join('')+'</g>';
+/* special fruit: a gold band with arrows, or a gold sunburst */
+const BAND='<rect x="1" y="21" width="98" height="58" rx="14" fill="url(#yel)" stroke="#b26c00" stroke-width="3"/><path d="M15 36L4.500 50 15 64zM85 36L95.500 50 85 64z" fill="#7a3d00" stroke="#7a3d00" stroke-width="3" stroke-linejoin="round"/>';
+const SUN=`<path d="M${Array.from({length:20},(_,i)=>{const r=i%2?37:49.5,a=i*Math.PI/10-Math.PI/2;return(50+Math.cos(a)*r).toFixed(1)+' '+(50+Math.sin(a)*r).toFixed(1)}).join('L')}z" fill="url(#yel)" stroke="#b26c00" stroke-width="3" stroke-linejoin="round"/>`;
+$('defs').innerHTML=HUEDEFS+FRUIT.map(([v,a],i)=>`<symbol id="f${i}" viewBox="${v}">${a}</symbol>`).join('')+`<symbol id="pie" viewBox="${PIE[0]}">${PIE[1]}</symbol><symbol id="lf" viewBox="0 0 100 100">${LEAF}</symbol><symbol id="ok" viewBox="0 0 32 32"><circle cx="16" cy="16" r="15" fill="#1c7d6c"/><path d="M8.500 16.500l5 5 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>`;
+const use=(id,x='')=>`<svg aria-hidden="true" viewBox="0 0 100 100">${x}<use href="#${id}"/></svg>`;
+const pic=c=>c===E.PIE?use('pie'):c<10?use('f'+c):`<svg aria-hidden="true" viewBox="0 0 100 100">${c<20?BAND:SUN}<use href="#f${c%10}" x="14" y="14" width="72" height="72"/></svg>`;
+
+/* ---------- State ----------
+   n: levels finished. g: this board, always at rest. u: earlier boards for Undo. t: which kinds of help she has been told about. */
+const E=Fru,W=E.W,KEY='fruit-basket-1';let S={n:0,g:null,sound:true,u:[],t:{}},C1=50,at=[],busy=false,run=0,sel=null,glow=null,nap=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify({...S,u:S.u.slice(-60)}))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const pack=g=>({b:g.b.slice(),leaf:g.leaf.slice(),left:g.goal.map(q=>q.left),m:g.m,q:g.q}),unpack=(g,p)=>({...g,b:p.b.slice(),leaf:p.leaf.slice(),goal:g.goal.map((q,i)=>({...q,left:p.left[i]})),m:p.m,q:p.q});
+const fresh=()=>{S.g=E.level(S.n);S.u=[];sel=glow=null;save()};
+/* tell her about a new thing once, the first time it turns up */
+const tell=(k,m)=>{if(S.t[k])return false;S.t[k]=1;save();say(m);return true};
+const WORD=q=>q.t==='l'?'leaves':q.t==='p'?(q.left===1?'pie':'pies'):{strawberry:'strawberries',watermelon:'watermelons',grapes:'grapes',blueberry:'blueberries'}[E.NAMES[q.k]]||E.NAMES[q.k]+'s';
+
+/* ---------- Drawing ---------- */
+const X=i=>i%W*C1,Y=i=>(i/W|0)*C1,tr=(x,y,s='')=>`translate(${x}px,${y}px)${s}`;
+function piece(c,i,box=$('rain')){const e=document.createElement('div');e.className='p';e.innerHTML=`<i>${pic(c)}</i>`;e.style.transform=tr(X(i),Y(i));box.append(e);return e}
+function goals(left){$('goal').innerHTML=S.g.goal.map((q,i)=>`<div class="want${left[i]?'':' done'}">${use(q.t==='f'?'f'+q.k:q.t==='l'?'lf':'pie')}<b>${left[i]||use('ok').replace('100 100','32 32')}</b></div>`).join('');
+ $('goal').setAttribute('aria-label','Still to gather: '+(S.g.goal.filter((q,i)=>left[i]).map((q,i)=>q.left+' '+WORD(q)).join(', ')||'nothing'))}
+/* change only the numbers, so the pictures do not blink */
+function count(left){left.forEach((v,i)=>{const e=$('goal').children[i];if(v)e.lastElementChild.textContent=v;else if(!e.classList.contains('done')){e.classList.add('done');e.lastElementChild.innerHTML=use('ok').replace('100 100','32 32')}})}
+/* An ivory tray in the shape of the board */
+function plate(){const g=S.g,s=$('plate');s.setAttribute('width',W*C1+14);s.setAttribute('height',g.h*C1+20);const cells=[];for(let i=0;i<W*g.h;i++)if(E.inside(g,i))cells.push(i);
+ const all=(d,r,f,dy=0)=>`<g fill="${f}">`+cells.map(i=>`<rect x="${X(i)+7-d}" y="${Y(i)+7-d+dy}" width="${C1+d*2}" height="${C1+d*2}" rx="${r}"/>`+(E.inside(g,i+1)&&i%W<W-1?`<rect x="${X(i)+7+C1/2}" y="${Y(i)+7-d+dy}" width="${C1}" height="${C1+d*2}"/>`:'')+(E.inside(g,i+W)?`<rect x="${X(i)+7-d}" y="${Y(i)+7+C1/2+dy}" width="${C1+d*2}" height="${C1}"/>`:'')).join('')+'</g>';
+ s.innerHTML=all(7,14,'#0525302e',9)+all(7,14,'#c39a55',5)+all(7,14,'#fffaf0')+cells.map(i=>`<rect x="${X(i)+8}" y="${Y(i)+8}" width="${C1-2}" height="${C1-2}" rx="11" fill="${(i%W+(i/W|0))%2?'#f3e7c9':'#faf1da'}"/>`).join('')}
+let leafs={};
+function draw(){run++;busy=false;const g=S.g,m=$('mid');paint(Math.floor(S.n/3)%SCENES.length);$('title').textContent='Level '+(S.n+1);goals(g.goal.map(q=>q.left));
+ C1=Math.floor(Math.min((m.clientWidth-18)/W,(m.clientHeight-22)/g.h,76));const b=$('board');b.style.width=W*C1+'px';b.style.height=g.h*C1+'px';b.style.setProperty('--c',C1+'px');
+ plate();$('rain').textContent=$('over').textContent=$('leaves').textContent='';leafs={};g.leaf.forEach((l,i)=>{if(l){const e=document.createElement('div');e.className='leaf';e.innerHTML=use('lf');e.style.transform=tr(X(i),Y(i));$('leaves').append(e);leafs[i]=e}});
+ at=g.b.map((c,i)=>c<0?null:piece(c,i));mark();rest()}
+function mark(){$('undo').disabled=!S.u.length;at.forEach((e,i)=>{if(!e)return;e.classList.toggle('on',sel===i);const h=glow&&glow.includes(i);e.classList.toggle('hint',!!h);if(h){const o=glow[0]===i?glow[1]:glow[0];e.style.setProperty('--dx',Math.sign(o%W-i%W));e.style.setProperty('--dy',Math.sign((o/W|0)-(i/W|0)));e.style.zIndex=2}else e.style.zIndex=''})}
+/* after a quiet while, two fruits begin to wiggle by themselves */
+function rest(){clearTimeout(nap);nap=setTimeout(()=>{if(busy||!$('veil').hidden||document.hidden||glow||sel!==null)return rest();glow=E.best(S.g);mark()},12000)}
+
+/* ---------- Moving pictures. The finished board is already saved before any of this starts. ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,calm?Math.min(ms,60):ms));
+const go=(e,frames,ms,ease='ease-out',delay=0)=>e.animate(frames,{duration:calm?1:ms,easing:ease,delay:calm?0:delay,fill:'both'});
+function glide(e,i,j,ms,ease){e.style.transform=tr(X(j),Y(j));go(e,[{transform:tr(X(i),Y(i))},{transform:tr(X(j),Y(j))}],ms,ease)}
+/* fruit she needs flies up into the basket */
+function fly(e,i,to){const b=$('board').getBoundingClientRect(),q=$('goal').children[to].firstElementChild.getBoundingClientRect(),x=q.left+q.width/2-b.left-C1/2,y=q.top+q.height/2-b.top-C1/2,k=q.width/C1*.8;$('over').append(e);
+ go(e,[{transform:tr(X(i),Y(i)),opacity:1},{transform:tr(X(i),Y(i)-4,' scale(1.16)'),opacity:1,offset:.2},{transform:tr(x,y,` scale(${k})`),opacity:1,offset:.93},{transform:tr(x,y,` scale(${k*.6})`),opacity:0}],470,'cubic-bezier(.45,.05,.6,1)',(i%W)*14).onfinish=()=>e.remove()}
+function shine(i,s){const e=document.createElement('div');e.className='fx';$('over').append(e);const row=s===1,x=row?(W-1)/2*C1:X(i);e.style.background=row?'linear-gradient(transparent,#fff6c4 35%,#fff 50%,#fff6c4 65%,transparent)':'radial-gradient(circle,#fffffff0 20%,#ffe58acc 55%,#ffd45e00 71%)';if(row)e.style.borderRadius='12px';
+ go(e,row?[{transform:tr(x,Y(i),' scale(.6,.9)'),opacity:1},{transform:tr(x,Y(i),` scale(${W},.9)`),opacity:.95,offset:.55},{transform:tr(x,Y(i),` scale(${W},.2)`),opacity:0}]:[{transform:tr(x,Y(i),' scale(.6)'),opacity:1},{transform:tr(x,Y(i),' scale(3.3)'),opacity:.9,offset:.55},{transform:tr(x,Y(i),' scale(3.6)'),opacity:0}],380).onfinish=()=>e.remove()}
+async function show(beats){const me=run,gone=()=>me!==run;let n=0;
+ for(const q of beats){
+  if(q.mix){await wait(160);if(gone())return;say('No matches left, so the fruit was mixed.');tone(330,392,440);mixed(q.mix);await wait(380);if(gone())return;continue}
+  if(q.gift){const [i,c]=q.gift;at[i].remove();at[i]=piece(c,i);go(at[i].firstElementChild,[{transform:'scale(.4)'},{transform:'scale(1.2)',offset:.6},{transform:'none'}],380);tone(784,1047);if(!S.t.gift)tell('gift','A little help: match the golden one.');else say('A golden fruit to help you.');continue}
+  tone(...[[523,659],[587,740],[659,831],[740,932],[831,1047]][Math.min(n,4)]);n++;
+  q.fx.forEach(([i,s])=>shine(i,s));if(q.fx.length)tone(392,523,784);
+  for(const [i,to] of q.pop){const e=at[i];at[i]=null;if(to>=0&&!calm)fly(e,i,to);else go(e,[{transform:tr(X(i),Y(i)),opacity:1},{transform:tr(X(i),Y(i),' scale(1.12)'),opacity:1,offset:.35},{transform:tr(X(i),Y(i),' scale(.2)'),opacity:0}],210).onfinish=()=>e.remove()}
+  for(const i of q.leaf){const e=leafs[i];delete leafs[i];if(e)go(e,[{transform:tr(X(i),Y(i)),opacity:1},{transform:tr(X(i),Y(i)+C1*.35,' rotate(40deg) scale(.5)'),opacity:0}],340).onfinish=()=>e.remove()}
+  for(const [i,c] of q.made){at[i]=piece(c,i);go(at[i].firstElementChild,[{transform:'scale(.5)'},{transform:'scale(1.15)',offset:.6},{transform:'none'}],260)}
+  await wait(190);if(gone())return;count(q.left);
+  let far=0;const next=[];for(const [i,j] of q.fall){next.push([j,at[i]]);at[i]=null;const d=(j-i)/W;far=Math.max(far,d);glide(at[i]||next[next.length-1][1],i,j,150+55*d,'cubic-bezier(.4,.1,.55,1.12)')}
+  for(const [i,c,d] of q.add){const e=piece(c,i);next.push([i,e]);far=Math.max(far,d);go(e,[{transform:tr(X(i),Y(i)-d*C1),opacity:0},{opacity:1,offset:.45},{transform:tr(X(i),Y(i)),opacity:1}],150+55*d,'cubic-bezier(.4,.1,.55,1.12)')}
+  next.forEach(([j,e])=>at[j]=e);await wait(165+55*far);if(gone())return}
+ busy=false;const g=S.g;if(E.won(g)){busy=true;await wait(320);if(!gone())win();return}
+ const s=beats.flatMap(q=>q.made||[]);if(s.length)s[0][1]<20?tell('row','The arrows clear a whole row.'):tell('sun','The sun clears everything around it.');
+ mark();rest()}
+function mixed(list){const was=at.slice();for(const [i,j,c] of list){const e=was[i];at[j]=e;e.firstElementChild.innerHTML=pic(c);glide(e,i,j,340,'ease-in-out')}}
+
+/* ---------- Play ---------- */
+function swap(a,c){if(busy)return;const g=S.g;if(!E.inside(g,a)||!E.inside(g,c))return;sel=glow=null;rest();const before=pack(g),ea=at[a],ec=at[c],beats=E.play(g,a,c),me=run;busy=true;say('');
+ if(!beats){/* no line: over and gently back again */mark();ea.style.zIndex=2;
+  const bow=(e,i,j)=>go(e,[{transform:tr(X(i),Y(i))},{transform:tr(X(i)+(X(j)-X(i))*.8,Y(i)+(Y(j)-Y(i))*.8),offset:.45},{transform:tr(X(i),Y(i))}],380,'ease-in-out');bow(ea,a,c);bow(ec,c,a);tone(294);
+  return wait(385).then(()=>{if(me!==run)return;busy=false;mark();say('Those don’t line up three. Try another.')})}
+ S.u.push(before);save();at[a]=ec;at[c]=ea;mark();ea.style.zIndex=2;glide(ea,a,c,170,'ease-in-out');glide(ec,c,a,170,'ease-in-out');
+ if(S.n===0&&S.u.length===1)say('Lovely. Now fill the basket.');
+ wait(175).then(()=>{if(me===run)show(beats)})}
+let from=null;const cell=e=>{const r=$('board').getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/C1),y=Math.floor((e.clientY-r.top)/C1),i=y*W+x;return x>=0&&x<W&&y>=0&&y<S.g.h&&E.inside(S.g,i)?i:null};
+const B=$('board');
+B.onpointerdown=e=>{if(from||!e.isPrimary)return;rest();const i=cell(e);if(i===null){sel=null;if(!busy)mark();return}from={i,x:e.clientX,y:e.clientY,id:e.pointerId};try{B.setPointerCapture(e.pointerId)}catch(x){}
+ if(glow&&!busy){glow=null;mark()}};
+/* a short slide is enough; the fruit goes the way the finger went */
+B.onpointermove=e=>{if(!from||e.pointerId!==from.id||busy)return;const dx=e.clientX-from.x,dy=e.clientY-from.y;if(Math.max(Math.abs(dx),Math.abs(dy))<C1*.36)return;const i=from.i,flat=Math.abs(dx)>Math.abs(dy),x=i%W+(flat?Math.sign(dx):0),y=(i/W|0)+(flat?0:Math.sign(dy));from=null;
+ if(x>=0&&x<W&&y>=0&&y<S.g.h)swap(i,y*W+x)};
+B.onpointerup=e=>{if(!from||e.pointerId!==from.id)return;const i=from.i;from=null;if(busy)return;
+ if(sel!==null&&E.near(sel,i))return swap(sel,i);if(sel===i)sel=null;else{sel=i;tone(392);if(S.n<3&&!S.u.length)say('Now tap the fruit next to it.')}mark()};
+B.onpointercancel=e=>{if(from&&e.pointerId===from.id)from=null};
+function hint(){if(busy)return;sel=null;glow=E.best(S.g);tone(440);say('Slide one of these toward the other.');mark();rest()}
+function undo(){if(busy||!S.u.length)return;S.g=unpack(S.g,S.u.pop());sel=glow=null;say('');tone(330);save();draw()}
+function mix(){if(busy)return;S.u.push(pack(S.g));sel=glow=null;const m=E.shuffle(S.g,Math.random);save();mark();busy=true;const me=run;tone(330,392,440,523);mixed(m);say('All mixed up.');rest();wait(360).then(()=>{if(me===run){busy=false;mark()}})}
+
+/* ---------- Finishing a level ---------- */
+function opening(){const g=S.g,h=t=>g.goal.some(q=>q.t===t);if(!S.n&&!S.u.length)return say('Slide a fruit to line up three.');say('');if(S.u.length)return;
+ h('l')&&tell('leaf','Match on the leaves to clear them.')||h('p')&&tell('pie','Bring the pie down to the bottom.')}
+function win(){const p=S.n%3,ve=VERSES[(Math.floor(S.n/3)+4)%VERSES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;fresh();sheet(`<h2>Basket full!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:'Fill '+(2-p)+' more '+(p===1?'basket':'baskets')+' to finish the verse.'}</p>`,[['Next level',()=>{draw();opening()}],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+function settings(){if(busy)return;sheet('<h2>Fruit Basket</h2>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',rest],['Start this level again',()=>{fresh();draw();opening()}],['Start over from level 1',sure]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+function sure(){sheet('<h2>Start over?</h2><p>This goes back to level 1. You are on level '+(S.n+1)+' now.</p>',[['Stay on level '+(S.n+1),rest],['Yes, go back to level 1',()=>{S.n=0;S.t={};fresh();draw();opening()}]])}
+$('undo').onclick=undo;$('hint').onclick=hint;$('mix').onclick=mix;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* ---------- Opening: bring back exactly what was saved, but only if it makes sense ---------- */
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'){if(Number.isInteger(o.n)&&o.n>=0&&o.n<1e6)S.n=o.n;S.sound=o.sound!==false;if(o.t&&typeof o.t==='object')for(const k of['row','sun','leaf','pie','gift'])if(o.t[k])S.t[k]=1;
+ if(E.sane(o.g)&&(E.won(o.g)||E.moves(o.g).length)){S.g=o.g;if(Array.isArray(o.u))S.u=o.u.filter(p=>{try{return E.sane(unpack(o.g,p))}catch(e){return false}})}}}catch(e){}
+if(!S.g)fresh();if(E.won(S.g)){S.n++;fresh()}
+draw();opening();
+/* a new window size settles any movement at once; if a level had just been filled, it still finishes */
+let size=[innerWidth,innerHeight].join();const ro=new ResizeObserver(()=>{const m=[$('mid').clientWidth,$('mid').clientHeight].join();if(m===size)return;size=m;from=null;draw();if(E.won(S.g)&&$('veil').hidden)win()});ro.observe($('mid'));
+window.GAME={get S(){return S},get busy(){return busy},E,draw,go(n){S.n=n;fresh();$('veil').hidden=true;draw();opening()},spot(i){const r=B.getBoundingClientRect();return[r.left+X(i)+C1/2,r.top+Y(i)+C1/2]},get size(){return C1},shown:()=>at.map(e=>{if(!e)return-1;const h=e.innerHTML,k=h.match(/href="#(?:f(\d)|pie)"/);return k[1]===undefined?99:+k[1]+(h.includes('M15 36')?10:h.includes('stroke="#b26c00"')?20:0)})};
+}</script></body></html>

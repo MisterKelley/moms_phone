@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bible Quiz</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:560px;margin:0 auto}
+#mid{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;padding:4px 14px}
+/* --q question, --o choices, --v verse, --g gaps, --h height of a choice: fit() steps these down together until all is on the screen */
+#all{margin:auto 0;display:grid;gap:var(--g)}
+.card{background:linear-gradient(#fffef9,#faf0d8);color:var(--dark);border-radius:26px;box-shadow:0 5px 0 #cfae72,0 12px 22px rgba(5,35,45,.35);padding:calc(var(--g)*.8) 18px calc(var(--g)*1.1)}
+#q{font:700 var(--q)/1.24 var(--round);text-align:center;text-wrap:balance}
+#row{display:flex;align-items:center;justify-content:space-between;font-size:17px;font-weight:700;color:#1b5f54;margin-bottom:calc(var(--g)*.5)}
+#row div{display:flex;gap:4px}#row svg{width:26px;height:28px;display:block}#row svg.new{animation:grow .5s cubic-bezier(.3,1.6,.5,1)}
+#opts{display:grid;gap:var(--g)}
+#opts button{display:grid;grid-template-columns:38px 1fr;align-items:center;gap:12px;text-align:left;min-height:var(--h);padding:6px 16px 6px 10px;border-radius:24px;font:700 var(--o)/1.18 var(--round);color:var(--dark);background:linear-gradient(#fffef9,#f3e6c8);box-shadow:0 5px 0 #cfae72,0 9px 14px rgba(5,35,45,.3)}
+#opts button:not(:disabled):active{transform:translateY(3px)}
+#opts i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#1c7d6c;box-shadow:inset 0 2px 0 #4fb3a0,0 2px 0 #0f5a4c;color:#fff;font:800 21px/1 var(--round);padding-top:2px}
+#opts svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+/* a choice that is out: flat, faded, with a dash in place of its letter */
+#opts .out{background:rgba(214,221,208,.86);color:#5a6863;box-shadow:none}#opts .out i{background:#8b9994;box-shadow:none}
+#opts .yes{background:linear-gradient(#2a9480,#17685a);color:#fff;box-shadow:0 5px 0 #0c463c,0 9px 14px rgba(5,35,45,.35)}#opts .yes i{background:var(--sun);color:#17322f;box-shadow:0 2px 0 #c79a2c}
+#verse{text-align:center;font-size:var(--v);line-height:1.36;animation:rise .45s ease-out}
+#verse mark{background:var(--sun);color:inherit;border-radius:6px;padding:0 3px;font-weight:700;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+#verse b{display:block;font:700 19px/1.2 var(--round);color:#0f5a4c;margin-top:calc(var(--g)*.6)}
+@keyframes rise{from{opacity:0;transform:translateY(-12px)}}@keyframes grow{from{transform:scale(.2)}}
+#tools #next{background:linear-gradient(#ff9270,#f4633f);color:#2b0f06;font:800 25px/1.1 var(--round);border-radius:32px;box-shadow:0 5px 0 #b23f22,inset 0 2px 0 #ffc0a8,0 9px 14px rgba(5,35,45,.35)}
+#msg span{white-space:nowrap}
+#tools{display:grid;grid-template-columns:1fr;max-width:300px;min-height:98px;align-items:center}
+@media (max-height:640px){#tools{min-height:80px}header{padding-top:6px}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="mid"><div id="all">
+<div class="card"><div id="row"><span></span><div aria-hidden="true"></div></div><p id="q"></p></div>
+<div id="opts"></div>
+<div id="verse" class="card" hidden></div>
+</div></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="next" class="big" hidden>Next</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="questions.js"></script>
+<script>{
+/* n: rounds finished. g: this round {q: five of [question, choices as placed, which one is right, where it stands, verse], i: question she is on, out: choices that are gone, done: answered}.
+   The words themselves are saved, so a later change to the questions can't disturb the round she is in. */
+const KEY='bible-quiz-1',EACH=5,ROUNDS=Math.floor(QUIZ.length/EACH);let S={n:0,g:null,sound:true},ready=0;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const mix=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},pick=a=>a[Math.floor(Math.random()*a.length)];
+const safe=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+$('defs').innerHTML=HUEDEFS+`<symbol id="fl" viewBox="6 0 88 108">${ART.tulip}</symbol>`;
+
+/* ---------- A round: the next five questions, each with its choices in a fresh order ---------- */
+function deal(){const k=S.n%ROUNDS*EACH;S.g={q:QUIZ.slice(k,k+EACH).map(([q,a,w,ref,v])=>{const c=mix([a,...w]);return[q,c,c.indexOf(a),ref,v]}),i:0,out:[],done:false};save()}
+
+/* ---------- Drawing ---------- */
+const TICK='<svg viewBox="0 0 24 24"><path d="M4 13l5 6L20 6"/></svg>',DASH='<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>';
+function draw(grown){
+ const g=S.g,[q,c,a,ref,v]=g.q[g.i];paint(Math.floor(S.n/3)%SCENES.length);$('title').textContent='Round '+(S.n+1);
+ $('row').firstElementChild.textContent=`Question ${g.i+1} of ${EACH}`;
+ /* one tulip opens for every question answered */
+ $('row').lastElementChild.innerHTML=g.q.map((_,i)=>i<g.i||i===g.i&&g.done?`<svg class="${grown&&i===g.i?'new':''}"><use href="#fl"/></svg>`:`<svg viewBox="0 0 26 28"><circle cx="13" cy="15" r="6.500" fill="${i===g.i?'#ffd45e':'#efe2c0'}" stroke="${i===g.i?'#b8860b':'#cbb88d'}" stroke-width="2"/></svg>`).join('');
+ $('q').textContent=q;
+ $('opts').innerHTML=c.map((t,i)=>{const o=g.out.includes(i),y=g.done&&i===a;return g.done&&!y?'':`<button data-i="${i}" class="${y?'yes':o?'out':''}" ${o||g.done?'disabled':''}><i>${y?TICK:o?DASH:'ABCD'[i]}</i><span>${safe(t)}</span></button>`}).join('');
+ $('verse').hidden=!g.done;$('verse').innerHTML=g.done?safe(v).replace(/\*([^*]+)\*/g,'<mark>$1</mark>')+`<b>${safe(ref)}, KJV</b>`:'';
+ $('hint').hidden=g.done;$('next').hidden=!g.done;$('hint').disabled=g.out.length>=c.length-1;fit()}
+/* biggest lettering that fits: sizes are question, choices, verse, gaps, height of a choice */
+const SIZES=[[27,23,24,16,66],[26,22,23,14,62],[24,21,22,12,58],[23,20,21,11,54],[22,20,20,9,50],[21,20,19,8,46],[20,20,18,7,44]];
+function fit(){const m=$('mid');for(const s of SIZES){['q','o','v','g','h'].forEach((k,i)=>m.style.setProperty('--'+k,s[i]+'px'));if($('all').offsetHeight<=m.clientHeight-10)return}}
+
+/* ---------- Play ---------- */
+$('opts').onclick=e=>{const b=e.target.closest('button'),g=S.g;if(!b||g.done||performance.now()<ready)return;const i=+b.dataset.i;if(g.out.includes(i))return;
+ if(i!==g.q[g.i][2]){g.out.push(i);save();tone(330,294);draw();return say(pick(['Not that one. Try another.','Good try. Have another look.','Not quite. Try again.']))}
+ g.done=true;save();tone(523,659,784,1047);draw(true);say(pick(['That’s right.','Yes, that’s the one.','Well done.','You know your Bible.','Yes, that’s right.']));
+ const r=$('opts').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,12,110)};
+/* takes away one wrong choice */
+$('hint').onclick=()=>{const g=S.g;if(g.done||performance.now()<ready)return;const w=g.q[g.i][1].map((_,i)=>i).filter(i=>i!==g.q[g.i][2]&&!g.out.includes(i));if(!w.length)return;
+ g.out.push(pick(w));save();tone(440);draw();say(w.length===1?'Only one is left. Tap it.':'It is not that one.')};
+/* a quick double tap on Next must not also choose something in the new question */
+$('next').onclick=()=>{const g=S.g;if(!g.done)return;if(g.i===EACH-1)return win();g.i++;g.out=[];g.done=false;save();ready=performance.now()+400;tone(392);say('');draw()};
+function win(){const p=S.n%3,ve=VERSES[(Math.floor(S.n/3)+5)%VERSES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;deal();sheet(`<h2>Well done!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:(2-p)+' more '+(p===1?'round':'rounds')+' to finish the verse.'}</p>`,[['Next round',()=>{ready=performance.now()+400;say('');draw()}],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+function settings(){sheet('<h2>Bible Quiz</h2><p>Take all the time you like. If a choice is wrong, just try another.</p>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this round again',()=>{Object.assign(S.g,{i:0,out:[],done:false});save();say('');draw()}],['Start over from round 1',sure]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+function sure(){sheet('<h2>Start over?</h2><p>You will go back to round 1.</p>',[['No, keep my place',()=>{}],['Yes, start over',()=>{S.n=0;deal();say('');draw()}]])}
+$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* ---------- Coming back: use what was saved only if every part of it makes sense ---------- */
+const whole=(x,m)=>Number.isInteger(x)&&x>=0&&x<m,text=x=>typeof x==='string'&&x.length>0;
+const good=g=>g&&typeof g==='object'&&Array.isArray(g.q)&&g.q.length===EACH&&whole(g.i,EACH)&&typeof g.done==='boolean'&&g.q.every(x=>Array.isArray(x)&&text(x[0])&&Array.isArray(x[1])&&x[1].length>2&&x[1].length<5&&x[1].every(text)&&whole(x[2],x[1].length)&&text(x[3])&&text(x[4]))
+ &&Array.isArray(g.out)&&new Set(g.out).size===g.out.length&&g.out.every(i=>whole(i,g.q[g.i][1].length)&&i!==g.q[g.i][2]);
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&whole(o.n,1e6)){S.n=o.n;S.sound=o.sound!==false;if(good(o.g))S.g=o.g}}catch(e){}
+if(!S.g)deal();draw();if(!S.n&&!S.g.i&&!S.g.out.length&&!S.g.done)say('Tap the answer you think is right.');
+document.fonts.ready.then(fit);
+new ResizeObserver(()=>{paint(Math.floor(S.n/3)%SCENES.length);fit()}).observe($('mid'));
+window.GAME={get S(){return S},ROUNDS,draw,go(n){S.n=n;deal();say('');draw()},show(k,done){/* any question at all, for the layout test */const g=S.g,[q,a,w,ref,v]=QUIZ[k];g.q[g.i]=[q,[a,...w],0,ref,v];g.out=[];g.done=done;draw()}};
+}</script></body></html>

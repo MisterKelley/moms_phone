@@ -20,6 +20,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,16 +32,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { ENTER, NEW, REPEAT, MENU, APPS }
+private enum class Page { ENTER, NEW, REPEAT, MENU, APPS, TOWN, NEWS }
 
 /** For family. Everything here sits behind a PIN, and leaving the screen locks it again. */
 class SettingsActivity : ComponentActivity() {
@@ -46,6 +54,31 @@ class SettingsActivity : ComponentActivity() {
     private var page by mutableStateOf(Page.ENTER)
     private var isHome by mutableStateOf(false)
     private var missing by mutableStateOf<List<Tile>>(emptyList())
+    private val weather by lazy { Weather(applicationContext) }
+    private val news by lazy { News(applicationContext) }
+    private var copyNote by mutableStateOf("Everything she has finished, in one file")
+    private var picking = false // choosing a file leaves this screen for a moment, which should not lock it
+    private val saveCopy = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        picking = false
+        if (uri != null) lifecycleScope.launch {
+            copyNote = runCatching {
+                val s = Saved(readGames(this@SettingsActivity), weather.place?.json(), news.sources)
+                withContext(Dispatchers.IO) { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(s.json().toByteArray()) } }
+                "Saved a copy of ${s.games.size} games"
+            }.getOrDefault("That didn’t work. Nothing was changed.")
+        }
+    }
+    private val bringBack = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        picking = false
+        if (uri != null) lifecycleScope.launch {
+            copyNote = runCatching {
+                val s = Saved.of(withContext(Dispatchers.IO) { contentResolver.openInputStream(uri)!!.use { it.readBytes() } }.decodeToString())
+                writeGames(this@SettingsActivity, s.games)
+                Place.of(s.town)?.let { weather.place = it }; if (s.news.isNotEmpty()) news.sources = s.news
+                "Brought back ${s.games.size} games"
+            }.getOrDefault("That file can’t be used. Nothing was changed.")
+        }
+    }
     private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { look() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,19 +86,21 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         page = if (pin.isSet) Page.ENTER else Page.NEW
         setContent {
-            BackHandler { if (page == Page.APPS) page = Page.MENU else finish() }
+            BackHandler { if (page in listOf(Page.APPS, Page.TOWN, Page.NEWS)) page = Page.MENU else finish() }
             Box(Modifier.fillMaxSize().background(Pine).safeDrawingPadding().padding(horizontal = 18.dp)) {
                 when (page) {
                     Page.ENTER, Page.NEW, Page.REPEAT -> PinPad()
                     Page.MENU -> Menu()
                     Page.APPS -> Apps()
+                    Page.TOWN -> Town()
+                    Page.NEWS -> NewsPages()
                 }
             }
         }
     }
 
     override fun onResume() { super.onResume(); look() }
-    override fun onStop() { super.onStop(); if (!isChangingConfigurations && pin.isSet) page = Page.ENTER }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations && pin.isSet && !picking) page = Page.ENTER }
 
     private fun look() {
         val home = packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), android.content.pm.PackageManager.MATCH_DEFAULT_ONLY)
@@ -151,6 +186,16 @@ class SettingsActivity : ComponentActivity() {
                     busy = false; look()
                 } }
             } }
+            item { Line("Weather town", weather.place?.let { it.name + ", " + it.area } ?: "Not chosen yet, so no weather is shown") { page = Page.TOWN } }
+            item { Line("News pages", news.sources.joinToString(", ") { it.name }.ifEmpty { "None yet, so the News tile is hidden" }) { page = Page.NEWS } }
+            item { Line("Save a copy of her games", copyNote) { picking = true; runCatching { saveCopy.launch("moms-phone-games.json") }.onFailure { picking = false } } }
+            item {
+                var sure by remember { mutableStateOf(false) }
+                Line("Bring back a saved copy", if (sure) "This replaces the games on this phone. Tap again to choose the file." else "For a new phone, or after installing again") {
+                    if (sure) { picking = true; runCatching { bringBack.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }.onFailure { picking = false } }
+                    sure = !sure
+                }
+            }
             item { Line("All apps", "Open anything on this phone") { page = Page.APPS } }
             item { Line("Phone settings") { go(Intent(Settings.ACTION_SETTINGS)) } }
             item { Line("Change the PIN") { page = Page.NEW } }
@@ -169,6 +214,62 @@ class SettingsActivity : ComponentActivity() {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
             item { Title("All apps"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
             items(apps) { (label, pkg) -> Line(label) { packageManager.getLaunchIntentForPackage(pkg)?.let(::go) } }
+        }
+    }
+
+    @Composable private fun Note(s: String) = Text(s, color = Color.White, fontFamily = Clear, fontSize = 18.sp, lineHeight = 24.sp, modifier = Modifier.padding(vertical = 8.dp))
+
+    @Composable
+    private fun Entry(text: String, hint: String, type: KeyboardType, many: Boolean, change: (String) -> Unit, done: () -> Unit) = OutlinedTextField(
+        text, change, Modifier.fillMaxWidth().padding(vertical = 8.dp), singleLine = !many, maxLines = 6, placeholder = { Text(hint, fontFamily = Clear, fontSize = 18.sp) },
+        textStyle = TextStyle(fontFamily = Clear, fontSize = 20.sp), shape = RoundedCornerShape(20.dp), keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = if (many) ImeAction.Default else ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { done() }),
+        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color(0xFFFFFDF4), unfocusedContainerColor = Color(0xFFFFFDF4), focusedTextColor = Dark, unfocusedTextColor = Dark, focusedBorderColor = Sun, cursorColor = Dark),
+    )
+
+    @Composable
+    private fun Town() {
+        val scope = rememberCoroutineScope()
+        var typed by remember { mutableStateOf("") }
+        var found by remember { mutableStateOf<List<Place>>(emptyList()) }
+        var note by remember { mutableStateOf("Type the town, then tap Find. It is kept only on this phone.") }
+        fun find() {
+            if (typed.isBlank()) return
+            note = "Looking…"; found = emptyList()
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { runCatching { weather.search(typed) } }
+                found = r.getOrDefault(emptyList()); note = if (r.isFailure) "Couldn’t look just now. Check the internet and try again." else if (found.isEmpty()) "No town by that name was found." else "Tap the right one:"
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(vertical = 18.dp)) {
+            item { Title("Weather town"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
+            item { Entry(typed, "Town", KeyboardType.Text, false, { typed = it }, ::find); Line("Find") { find() }; Note(note) }
+            items(found) { p -> Line(p.name, p.area) { weather.place = p; page = Page.MENU } }
+            if (weather.place != null) item { Line("Stop showing the weather") { weather.place = null; page = Page.MENU } }
+        }
+    }
+
+    @Composable
+    private fun NewsPages() {
+        val scope = rememberCoroutineScope()
+        var typed by remember { mutableStateOf("") }
+        var list by remember { mutableStateOf(news.sources) }
+        var note by remember { mutableStateOf("Paste the address of a news page, such as a TV station’s local news. More than one is fine.") }
+        var busy by remember { mutableStateOf(false) }
+        fun add() {
+            val all = typed.split(Regex("\\s+")).filter { it.contains('.') }.take(10)
+            if (busy || all.isEmpty()) return
+            busy = true; note = "Checking…"
+            scope.launch {
+                val bad = mutableListOf<String>(); var good = 0
+                for (a in all) withContext(Dispatchers.IO) { runCatching { news.find(a) } }.onSuccess { s -> good++; news.sources = news.sources.filter { it.url != s.url } + s }.onFailure { bad += a }
+                list = news.sources; busy = false; typed = bad.joinToString("\n")
+                note = if (bad.isEmpty()) "Added. The News tile is on the home screen." else "${if (good > 0) "Added $good. " else ""}No headlines could be found at: " + bad.joinToString(", ")
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(vertical = 18.dp)) {
+            item { Title("News pages"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
+            items(list) { s -> Line(s.name, "Tap to remove. " + s.url.removePrefix("https://")) { news.sources = news.sources.filter { it != s }; list = news.sources } }
+            item { Entry(typed, "Web address", KeyboardType.Uri, true, { typed = it }) {}; Line("Add") { add() }; Note(note) }
         }
     }
 }

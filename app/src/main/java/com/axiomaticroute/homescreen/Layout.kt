@@ -2,7 +2,7 @@ package com.axiomaticroute.homescreen
 
 import org.json.JSONObject
 
-enum class Kind { APP, GAME, PHONE, MESSAGES, CAMERA }
+enum class Kind { APP, GAME, PHONE, MESSAGES, CAMERA, NEWS }
 
 data class Tile(val kind: Kind, val label: String, val pkg: String = "", val page: String = "", val icon: String = "", val wide: Boolean = false)
 

@@ -30,21 +30,23 @@
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script src="../shared/garden.js"></script><script src="verses.js"></script>
 <script>{
-/* n: verses finished. g: this puzzle {v: verse, s: letters across, l: letters, w: [word, first cell, step across, step down], got: found words} */
-const KEY='words-1';let S={n:0,g:null,sound:true},C=40,sel=null,from=null,hinted=null,busy=false;
+/* n: verses finished. g: this puzzle {v: verse, s: letters across, l: letters, w: [word, first cell, step across, step down], got: found words}
+   h: how many verses there were when last saved, k: verses that were repeats, so when verses are added she goes straight on to the new ones */
+const KEY='words-1';let S={n:0,g:null,sound:true,h:HUNT.length,k:0},C=40,sel=null,from=null,hinted=null,busy=false;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
-const verse=n=>HUNT[n%HUNT.length],words=v=>[...v[1].matchAll(/\*(\w+)\*/g)].map(m=>m[1].toUpperCase()),plain=v=>v[1].replace(/\*/g,'');
+const place=n=>Math.max(0,n-S.k)%HUNT.length,verse=n=>HUNT[place(n)],words=v=>[...v[1].matchAll(/\*(\w+)\*/g)].map(m=>m[1].toUpperCase()),plain=v=>v[1].replace(/\*/g,'');
 const INK=['#ffd45e','#9be3c4','#ffb3c8','#a9d3ff','#ffc58a','#d5bcff','#c5e58a','#ffe08f'];
 /* Letter runs that must never appear by accident (shifted by 13 so they aren't spelled out here) */
 const NO='shpx,fuvg,phag,qvpx,pbpx,nff,fyhg,juber,ovgpu,cvff,gvg,qnza,uryy,snt,avt,frk,encr,xvyy,nahf,cbea,phz'.split(',').map(w=>w.toUpperCase().replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-52)%26+65)));
 
 /* ---------- Making a puzzle: words read forwards only: across, down, and later on slanting down ---------- */
-function make(n){const v=verse(n),ws=words(v).sort((a,b)=>b.length-a.length),size=n<12?8:9,dirs=n<5?[[1,0],[0,1]]:[[1,0],[0,1],[1,1]],R=k=>Math.floor(Math.random()*k);
+/* the longest verses take more of the screen, so they get fewer letters to keep each one big */
+function make(n){const v=verse(n),ws=words(v).sort((a,b)=>b.length-a.length),size=n<12||plain(v).length>185?8:9,dirs=n<5?[[1,0],[0,1]]:[[1,0],[0,1],[1,1]],R=k=>Math.floor(Math.random()*k);
  for(let t=0;t<4000;t++){const l=Array(size*size).fill(''),out=[];
   if(!ws.every(w=>{for(let k=0;k<90;k++){const [dx,dy]=dirs[R(dirs.length)],x=R(size-dx*(w.length-1)),y=R(size-dy*(w.length-1));if(x+dx*(w.length-1)>=size||y+dy*(w.length-1)>=size)continue;const at=i=>(y+dy*i)*size+x+dx*i;
     if([...w].every((c,i)=>!l[at(i)]||l[at(i)]===c)){[...w].forEach((c,i)=>l[at(i)]=c);out.push([w,at(0),dx,dy]);return true}}return false}))continue;
   for(let i=0;i<l.length;i++)l[i]=l[i]||'EEEAAOOTTNNRRSSHHLLDDCMFGPWBYVK'[R(31)];
-  if(clean(l,size,ws,t>3000))return{v:n%HUNT.length,s:size,l:l.join(''),w:out,got:[]}}}
+  if(clean(l,size,ws,t>3000))return{v:place(n),s:size,l:l.join(''),w:out,got:[]}}}
 /* every word is there exactly once, and nothing rude turned up */
 function clean(l,s,ws,easy){let all='';const own=ws.map(w=>w+' '+[...w].reverse().join('')).join(' ');for(const [dx,dy] of[[1,0],[0,1],[1,1],[1,-1]])for(let i=0;i<s*s;i++){let x=i%s,y=i/s|0;const px=x-dx,py=y-dy;if(px>=0&&py>=0&&py<s)continue;let r='';while(x<s&&y>=0&&y<s){r+=l[y*s+x];x+=dx;y+=dy}all+=r+' '+[...r].reverse().join('')+' '}
  return ws.every(w=>all.split(w).length===2)&&(easy||!NO.some(w=>all.includes(w)&&!own.includes(w)))}
@@ -79,11 +81,12 @@ function hint(){if(busy)return;const g=S.g,w=hinted?hinted.w:g.w.find(q=>!g.got.
 function next(){S.g=make(S.n);hinted=from=sel=null;busy=false;save();say('');draw()}
 function win(){const v=verse(S.g.v);S.n++;S.g=null;save();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190);
  sheet(`<h2>Wonderful!</h2><p class="verse">${plain(v)}</p><p>${v[0]}, KJV</p>`,[['Next verse',next],['Home',goHome]])}
-function kept(){if(!S.n||busy)return;const k=Math.min(S.n,HUNT.length);sheet(`<h2>My verses</h2><div id="kept">${HUNT.slice(0,k).reverse().map(v=>`<p>${plain(v)}<br><b>${v[0]}</b></p>`).join('')}</div>`,[['Back to my puzzle',()=>{}]])}
+function kept(){if(!S.n||busy)return;const k=Math.min(S.n-S.k+(S.g.v!==place(S.n)),HUNT.length);sheet(`<h2>My verses</h2><div id="kept">${HUNT.slice(0,k).reverse().map(v=>`<p>${plain(v)}<br><b>${v[0]}</b></p>`).join('')}</div>`,[['Back to my puzzle',()=>{}]])}
 function settings(){if(busy)return;sheet('<h2>Word Search</h2><p>Find the underlined words. They read across, down'+(S.n<5?'':' or slanting down')+'.</p>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Mix the letters again',next]]);$('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
 $('hint').onclick=hint;$('kbtn').onclick=kept;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
 
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.n>=0){S=Object.assign(S,o);const g=S.g,w=g&&HUNT[g.v]&&words(HUNT[g.v]);if(!w||g.l.length!==g.s*g.s||g.w.length!==w.length||!g.w.every(q=>w.includes(q[0]))||g.got.length>=w.length)S.g=null}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Number.isInteger(o.n)&&o.n>=0){S=Object.assign(S,{h:40,k:0},o);const g=S.g,w=g&&HUNT[g.v]&&words(HUNT[g.v]);if(!w||g.l.length!==g.s*g.s||g.w.length!==w.length||!g.w.every(q=>w.includes(q[0]))||g.got.length>=w.length)S.g=null}}catch(e){S.g=null}
+if(!(S.k>=0&&S.k<=S.n))S.k=0;if(S.h<HUNT.length&&S.n-S.k>=S.h)S.k=S.n-S.h+(S.g?1:0);S.h=HUNT.length;
 if(!S.g)next();else draw();if(!S.n&&!S.g.got.length)say('Slide along the underlined words.');
 const ro=new ResizeObserver(()=>{if(S.g&&id===null)draw()});ro.observe($('mid'));
 window.GAME={get S(){return S},make,words,go(n){S.n=n;next()},at:i=>{const r=G.getBoundingClientRect(),[x,y]=mid(i);return[r.left+x,r.top+y]},last};

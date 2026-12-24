@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Only used to fetch new tiles and games -->
+    <!-- Used to fetch new tiles and games, the weather and the news -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- See which apps can be opened, so missing ones are not shown -->
@@ -41,6 +41,12 @@
         </activity>
         <activity
             android:name=".GameActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity android:name=".WeatherActivity" android:exported="false" android:screenOrientation="portrait" />
+        <activity
+            android:name=".NewsActivity"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false"
             android:screenOrientation="portrait" />

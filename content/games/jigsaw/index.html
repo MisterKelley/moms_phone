@@ -41,13 +41,15 @@ header h1{font:800 32px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rg
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script src="../shared/garden.js"></script>
 <script>{
-/* To add a picture: a 3:4 upright image in pics/ and one line here. The number is the scenery behind it. */
-const PICS=[['balloons','Balloon morning',0],['cottage','Lavender cottage',3],['seaside','Day at the sea',1],['teatime','Tea outside',0],['harvest','Harvest basket',2],['flowers','Flower garden',3],['rainbow','After the rain',0],['snowman','Snow day',4],['moonlight','Lantern night',5]];
+/* To add a picture: a 3:4 upright image in pics/ and one line at the END here (the order also shapes the pieces of saved puzzles). The number is the scenery behind it. */
+const PICS=[['balloons','Balloon morning',0],['cottage','Lavender cottage',3],['seaside','Day at the sea',1],['teatime','Tea outside',0],['harvest','Harvest basket',2],['flowers','Flower garden',3],['rainbow','After the rain',0],['snowman','Snow day',4],['moonlight','Lantern night',5],
+['church','Church on the hill',2],['lighthouse','The lighthouse',1],['barn','Barn and tractor',0],['train','Flower train',3],['swan','Swan lake',2],['owl','Night owl',5],['friends','Good friends',0],['quilt','Patchwork quilt',3],
+['undersea','Under the sea',1],['butterflies','Butterfly garden',3],['pantry','Kitchen shelves',2],['fruitstand','Fruit stand',0],['christmas','Christmas morning',4],['window','Window seat',0],['nativity','Silent night',5],['ark','Noah’s ark',1]];
 const SIZES={12:[3,4,'Easy'],24:[4,6,'Medium'],48:[6,8,'Hard']};
 /* p[picture] = {n: pieces, in: placed pieces, order: the tray}; won[picture] = most pieces finished */
 const KEY='jigsaw-1';let S={at:null,p:{},won:{},wins:0,size:12,ghost:true,sound:true};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
-let img=null,G=null,bw=0,bh=0,pw=0,ph=0,pad=0,D=1,pcs=[],pick=null,drag=null,edges=false,over=false,hintT=0;
+let img=null,G=null,bw=0,bh=0,pw=0,ph=0,pad=0,D=1,pcs=[],pick=null,drag=null,edges=false,over=false,hintT=0,was=null;
 const src=k=>`pics/${k}.webp`;
 
 /* ---------- Piece shapes: every cut is a curve shared by the two pieces beside it ---------- */
@@ -102,7 +104,7 @@ function hint(){const o=S.p[S.at].order;if(over||!o.length)return;const st=S.p[S
  const has=i=>st.in.includes(i),next=i=>(i%c&&has(i-1))+((i+1)%c&&has(i+1)?1:0)+has(i-c)+has(i+c);const shown=edges?o.filter(isEdge):o;
  const i=pick??shown.slice().sort((a,b)=>next(b)+isEdge(b)*.5-next(a)-isEdge(a)*.5)[0];pick=i;tray();pcs[i].scrollIntoView({inline:'center',block:'nearest',behavior:calm?'auto':'smooth'});spot(i);say('This piece goes in the glowing spot.')}
 function look(){if(over)return;const f=$('full');f.classList.add('on');say('This is the finished picture.');clearTimeout(look.t);look.t=setTimeout(()=>{if(!over){f.classList.remove('on');say('')}},2600)}
-function win(){over=true;$('full').classList.add('on');S.won[S.at]=Math.max(S.won[S.at]||0,G.n);const p=S.wins%3,ve=VERSES[(Math.floor(S.wins/3)+5)%VERSES.length];S.wins++;delete S.p[S.at];const was=S.at;S.at=null;save();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.3,16,190);
+function win(){over=true;$('full').classList.add('on');S.won[S.at]=Math.max(S.won[S.at]||0,G.n);const p=S.wins%3,ve=VERSES[(Math.floor(S.wins/3)+5)%VERSES.length];S.wins++;delete S.p[S.at];was=S.at;S.at=null;save();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.3,16,190);
  const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' '),i=PICS.findIndex(q=>q[0]===was),nx=[...PICS.slice(i+1),...PICS.slice(0,i)].find(q=>!S.won[q[0]])||PICS[(i+1)%PICS.length];
  /* a moment to enjoy the finished picture first */
  setTimeout(()=>sheet(`<h2>Beautiful!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV':'Finish '+(2-p)+' more '+(p===1?'puzzle':'puzzles')+' to complete the verse.'}</p>`,[['Next picture',()=>open(nx[0],G.n)],['Choose a picture',menu],['Home',goHome]]),calm?300:2200)}
@@ -111,9 +113,11 @@ function win(){over=true;$('full').classList.add('on');S.won[S.at]=Math.max(S.wo
 function open(k,n){const i=PICS.findIndex(p=>p[0]===k),[c,r]=SIZES[n];if(S.p[k]?.n!==n){const o=Array.from({length:n},(_,j)=>j);for(let j=n;j>1;){const q=Math.floor(Math.random()*j--);[o[j],o[q]]=[o[q],o[j]]}S.p[k]={n,in:[],order:o}}
  S.at=k;S.size=n;save();G={n,k:cuts(c,r,i+1)};over=false;pick=null;edges=false;calmDown();$('choose').hidden=true;$('game').hidden=false;paint(PICS[i][2]);$('full').classList.remove('on');img=null;$('tray').replaceChildren();$('done').width=1;$('tray').scrollLeft=0;
  const m=new Image();m.onload=()=>{if(S.at!==k)return;img=m;$('ghost').src=$('full').src=m.src;need();build();say(S.p[k].in.length?S.p[k].order.length+' pieces left':'Drag a piece up to where it goes.')};m.src=src(k)}
-function menu(){S.at=null;save();$('game').hidden=true;$('choose').hidden=false;paint(0);
- $('pics').innerHTML=PICS.map(([k,t])=>{const p=S.p[k];return`<button data-k="${k}"><img src="${src(k)}" alt="">${t}<small>${p&&p.in.length?`${p.in.length} of ${p.n} in place`:S.won[k]?'Finished: '+S.won[k]+' pieces':'New'}</small></button>`}).join('');
- $('pics').querySelectorAll('button').forEach(b=>b.onclick=()=>ask(b.dataset.k))}
+function menu(){const last=S.at||was;S.at=null;save();$('game').hidden=true;$('choose').hidden=false;paint(0);
+ $('pics').innerHTML=PICS.map(([k,t])=>{const p=S.p[k];return`<button data-k="${k}"><img loading="lazy" src="${src(k)}" alt="">${t}<small>${p&&p.in.length?`${p.in.length} of ${p.n} in place`:S.won[k]?'Finished: '+S.won[k]+' pieces':'New'}</small></button>`}).join('');
+ $('pics').querySelectorAll('button').forEach(b=>b.onclick=()=>ask(b.dataset.k));
+ /* come back to the picture she was just doing, not to the top of the list */
+ if(last)$('pics').querySelector(`[data-k="${last}"]`).scrollIntoView({block:'center'})}
 function ask(k){const p=S.p[k],t=PICS.find(q=>q[0]===k)[1],go=n=>()=>open(k,n),sz=Object.entries(SIZES).map(([n,q])=>[`${n} pieces`,go(+n)]);
  if(p&&p.in.length)return sheet(`<h2>${t}</h2><p>${p.in.length} of ${p.n} pieces are in place.</p>`,[['Carry on',go(p.n)],['Start it again',()=>{delete S.p[k];save();ask(k)}],['Back',()=>{}]]);
  sheet(`<h2>${t}</h2><p>How many pieces?</p>`+toggle('sG','Faint picture','Shows where pieces go',S.ghost)+toggle('sS','Sounds','Soft taps and chimes',S.sound),[...sz,['Back',()=>{}]]);

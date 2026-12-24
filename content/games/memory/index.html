@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Memory Match</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+#board{flex:1;position:relative;min-height:0;margin:8px 8px 10px;perspective:900px;touch-action:manipulation}
+.card{position:absolute;border-radius:var(--r);transform-style:preserve-3d;transition:transform .3s cubic-bezier(.4,.1,.3,1)}
+.card.up{transform:rotateY(180deg)}
+.card>*{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.back{background:var(--tile) center/26px 26px,linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 0 0 4px #fffdf4,inset 0 0 0 5.5px rgba(10,40,45,.35),0 4px 0 #cfae72,0 8px 12px rgba(5,35,45,.4);display:grid;place-items:center}
+.back svg{width:46%;max-height:52%;background:#fffdf4;border-radius:50%;aspect-ratio:1;padding:4%;box-shadow:0 0 0 2px rgba(10,40,45,.25)}
+.pic{transform:rotateY(180deg);background:linear-gradient(155deg,#fffffb 45%,#f8ecd0);box-shadow:inset 0 0 0 2px #e9c987,0 4px 0 #cfae72,0 8px 12px rgba(5,35,45,.4);overflow:hidden}
+.pic svg,.pic img{position:absolute;inset:4%;width:92%;height:92%;object-fit:cover}
+.card.open .pic{box-shadow:inset 0 0 0 4px #ff7a59,0 4px 0 #b23f22,0 8px 12px rgba(5,35,45,.4)}
+.card.got .pic{background:linear-gradient(155deg,#e9f7dc,#cfeac6);box-shadow:inset 0 0 0 3px #2c8a4f,0 2px 0 #2c8a4f}
+.card.got .pic::after{content:"";position:absolute;right:3px;top:3px;width:var(--t);height:var(--t);border-radius:50%;background:#1c7d4c url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 12.500l4 4 7-8"/></svg>');box-shadow:0 0 0 2px #fffdf4}
+.card.hop{animation:hop .45s .12s}@keyframes hop{40%{transform:rotateY(180deg) scale(1.1)}}
+#tools{grid-template-columns:minmax(0,220px);justify-content:center}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="board"></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools"><button id="peek"><svg viewBox="0 0 32 32"><path d="M3 16C8 8 12 6.500 16 6.500S24 8 29 16c-5 8-9 9.500-13 9.500S8 24 3 16z"/><circle cx="16" cy="16" r="4.500"/></svg>Peek</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="pictures.js"></script><script src="levels.js"></script>
+<script>{
+$('defs').innerHTML=HUEDEFS+Object.entries(PICS).map(([k,[,s]])=>`<symbol id="p-${k}" viewBox="-9 -7 118 124">${s}</symbol>`).join('');
+/* The one place a card's front is drawn. To add photos later, let `known` accept their names and return an <img> here. */
+const known=p=>typeof p==='string'&&Object.hasOwn(PICS,p),face=p=>`<svg aria-hidden="true"><use href="#p-${p}"/></svg>`,nameOf=p=>PICS[p][0];
+const inner=p=>/^(Bible|Noah)/.test(nameOf(p))?nameOf(p):nameOf(p).toLowerCase();
+/* Eight card backs: two colors, a small repeated pattern and an emblem */
+const BACKS=[['#2f9e8a','#0f5a52','<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>','sunflower'],['#ff9a7a','#d2472a','<path d="M0 0h12v24H0zM0 0h24v12H0z" opacity=".6"/>','heart'],['#5a9fe8','#1d4f9e','<path d="M6 1l1.500 3.500L11 6 7.500 7.500 6 11 4.500 7.500 1 6l3.500-1.500zM18 13l1.500 3.500L23 18l-3.500 1.500L18 23l-1.500-3.500L13 18l3.500-1.500z"/>','moon'],['#b48be6','#5f35a0','<path d="M12 0L24 12 12 24 0 12zM12 4L4 12l8 8 8-8z" fill-rule="evenodd"/>','butterfly'],
+['#f5b83d','#b8700a','<path d="M0 12a12 12 0 0 1 24 0h-3a9 9 0 0 0-18 0zM-12 24a12 12 0 0 1 24 0H9a9 9 0 0 0-18 0zM12 24a12 12 0 0 1 24 0h-3a9 9 0 0 0-18 0z"/>','bluebird'],['#f58ab4','#b02c66','<circle cx="12" cy="7" r="3.500"/><circle cx="7" cy="12" r="3.500"/><circle cx="17" cy="12" r="3.500"/><circle cx="12" cy="17" r="3.500"/>','rose'],['#76bf5c','#25692f','<path d="M12 2q8 6 0 20Q4 8 12 2z"/>','clover'],['#a9724a','#5e3418','<path d="M0 9h24v2H0zM0 13h24v2H0zM9 0h2v24H9zM13 0h2v24h-2z"/>','star']]
+ .map(([a,b,m,e])=>({css:`--a:${a};--b:${b};--tile:url('data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fffdf4" fill-opacity=".34">${m}</svg>`)}')`,e}));
+
+/* n: levels finished. g: this board {rows, k: how many alike to find, p: the picture on every card, f: found cards, u: cards turned up now, look: still to open with a look} */
+const KEY='memory-1',HOLD=1300,PEEK=2000;let S={n:0,g:null,sound:true},cards=[],wait=0,look=0,won=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const differ=()=>{const {u,p}=S.g;return u.length>1&&p[u[u.length-1]]!==p[u[0]]};
+
+/* ---------- Drawing ---------- */
+function build(){const g=S.g;cards=g.p.map((p,i)=>{const e=document.createElement('button');e.className='card';e.dataset.i=i;e.innerHTML=`<span class="back"><svg aria-hidden="true"><use href="#p-${BACKS[g.back].e}"/></svg></span><span class="pic">${face(p)}</span>`;return e});
+ $('board').style.cssText=BACKS[g.back].css;$('board').replaceChildren(...cards);place();show()}
+function place(){const g=S.g,b=$('board'),W=b.clientWidth,H=b.clientHeight,R=g.rows.length,m=Math.max(...g.rows),gap=m>4?7:m>3?9:12;if(!W||!H)return;
+ paint(Math.floor(S.n/3)%SCENES.length);
+ let w=Math.min((W-gap*(m-1))/m,170),h=Math.min((H-gap*(R-1)-6)/R,w*1.14);w=Math.min(w,h*1.18);b.style.setProperty('--r',Math.max(10,Math.min(w,h)*.14)+'px');b.style.setProperty('--t',Math.max(15,Math.min(w*.2,24))+'px');
+ let i=0,y=(H-6-h*R-gap*(R-1))/2;for(const n of g.rows){let x=(W-w*n-gap*(n-1))/2;for(let j=0;j<n;j++){cards[i++].style.cssText=`left:${x}px;top:${y}px;width:${w}px;height:${h}px`;x+=w+gap}y+=h+gap}}
+function show(){const g=S.g;cards.forEach((e,i)=>{const got=g.f.includes(i),open=g.u.includes(i),up=got||open||!!look;e.classList.toggle('up',up);e.classList.toggle('got',got);e.classList.toggle('open',open);e.setAttribute('aria-label',up?nameOf(g.p[i])+(got?', found':''):'Card '+(i+1)+', face down')});
+ $('title').textContent='Level '+(S.n+1)}
+
+/* ---------- Play ---------- */
+function hide(){clearTimeout(wait);wait=0;if(differ()){S.g.u=[];save();show()}}
+function tap(i){const g=S.g;if(won)return;if(look)endLook();
+ if(g.f.includes(i))return say(nameOf(g.p[i])+'. Already found.');
+ if(g.u.includes(i))return;                       /* the same card again: leave it up */
+ if(differ())hide();
+ g.u.push(i);const a=g.p[g.u[0]],p=g.p[i];
+ if(p!==a){say(`${nameOf(a)} and ${inner(p)}.`);tone(392);wait=setTimeout(()=>{hide();say('')},HOLD)}
+ else if(g.u.length<g.k){say(g.u.length>1?`${nameOf(p)}. One more to find.`:nameOf(p)+'.');tone(...(g.u.length>1?[440,554]:[392]))}
+ else{g.f.push(...g.u);const now=g.u;g.u=[];tone(523,659,784);say(nameOf(p)+(g.k>2?'. All three!':'. A pair!'));
+  now.forEach(c=>{const e=cards[c],r=e.getBoundingClientRect();e.classList.add('hop');setTimeout(()=>e.classList.remove('hop'),600);burst(r.left+r.width/2,r.top+r.height/2,7,70)});
+  if(g.f.length===g.p.length){won=true;setTimeout(win,1200)}}
+ save();show()}
+/* A look at every card. Any tap ends it early and turns over the card that was tapped. */
+function lookNow(ms,after=''){clearTimeout(look);hide();look=setTimeout(()=>{endLook();say(after)},ms);show()}
+function endLook(){clearTimeout(look);look=0;if(S.g.look){S.g.look=false;save()}say('');show()}
+function peek(){if(won)return;const first=S.g.look;tone(440,554);lookNow(PEEK,first?opening():'');say('Here they are.')}
+const opening=()=>{const g=S.g;return g.k>2?'Find three of each picture.':S.n?SETS[g.set].say:'Now tap two that match.'};
+function begin(){clearTimeout(wait);clearTimeout(look);wait=look=0;won=false;build();const g=S.g;
+ if(g.f.length===g.p.length){won=true;setTimeout(win,600)}
+ else if(g.look){say('Take a good look first.');lookNow(2200+g.p.length*150,opening())}
+ else{say(g.f.length||g.u.length?'':opening());if(differ())wait=setTimeout(hide,HOLD)}}
+function fresh(){S.g=deal(S.n);save()}
+function win(){const p=S.n%3,ve=LINES[Math.floor(S.n/3)%LINES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;fresh();sheet(`<h2>Well done!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:(2-p)+' more '+(p===1?'level':'levels')+' to finish the verse.'}</p>`,[['Next level',begin],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+function settings(){if(won)return;if(look){const m=S.g.look?opening():'';endLook();say(m)}
+ sheet('<h2>Memory Match</h2><p>Turn over cards to find the pictures that match.</p>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this level again',()=>{fresh();begin()}],['Start over from level 1',()=>sheet('<h2>Start over?</h2><p>This takes you back to level 1.</p>',[['No, keep my place',()=>{}],['Yes, start over',()=>{S.n=0;fresh();begin()}]])]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+$('board').onclick=e=>{const c=e.target.closest('.card');if(c)tap(+c.dataset.i)};
+$('peek').onclick=peek;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* Saved board: use it only if every part makes sense, otherwise deal this level afresh */
+function sound(g){const int=Number.isInteger,L=Array.isArray;if(!g||!L(g.rows)||!L(g.p)||!L(g.f)||!L(g.u)||![2,3].includes(g.k)||!Object.hasOwn(SETS,g.set)||!BACKS[g.back]||!int(g.back))return false;
+ const N=g.p.length,uses=l=>l.every(i=>int(i)&&i>=0&&i<N)&&new Set(l).size===l.length,n={};g.p.forEach(p=>n[p]=(n[p]||0)+1);
+ return N>0&&g.rows.length<=6&&g.rows.every(r=>int(r)&&r>0&&r<=5)&&g.rows.reduce((a,b)=>a+b,0)===N&&g.p.every(known)&&Object.values(n).every(c=>c===g.k)&&uses(g.f)&&uses(g.u)&&!g.u.some(i=>g.f.includes(i))
+  &&g.u.length<=g.k&&(new Set(g.u.map(i=>g.p[i])).size!==1||g.u.length<g.k)&&g.u.slice(0,-1).every(i=>g.p[i]===g.p[g.u[0]])&&g.p.every((p,i)=>g.f.includes(i)===g.f.includes(g.p.indexOf(p)))}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&Number.isInteger(o.n)&&o.n>=0&&o.n<1e6)S={n:o.n,g:sound(o.g)?{...o.g,look:o.g.look===true}:null,sound:o.sound!==false}}catch(e){}
+if(!S.g)fresh();begin();
+new ResizeObserver(place).observe($('board'));
+window.GAME={get S(){return S},get looking(){return!!look},go(n){S.n=n;fresh();begin()},level,deal};
+}</script></body></html>

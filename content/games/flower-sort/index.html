@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Flower Sort</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+#board{flex:1;position:relative;min-height:0;margin:2px 5px 6px;touch-action:none}
+.v,.o,.fl{position:absolute;left:0;top:0}
+.v{border-radius:20px}.v svg,.o>svg{position:absolute;left:0;top:0;overflow:visible}.o{pointer-events:none;z-index:40}
+.fl{width:var(--s);height:var(--s);pointer-events:none;will-change:transform}.fl svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(8,40,50,.35))}
+.glass{fill:url(#glass)}.done .glass{fill:url(#gold)}
+.halo{fill:none;stroke:none}.hint .halo{stroke:#ff7a59;stroke-width:12;stroke-linejoin:round}.hint .glass{fill:#fff1b8}
+.bow,.sprig{display:none}.done .bow,.done .sprig{display:block}
+.new .bow{animation:pop .45s .5s backwards cubic-bezier(.3,1.6,.5,1);transform-box:fill-box;transform-origin:center}
+.new .sprig{animation:pop .5s .55s backwards cubic-bezier(.3,1.4,.5,1);transform-box:fill-box;transform-origin:50% 100%}
+.new .glass{animation:fade .5s .45s backwards}
+.tag{position:absolute;left:50%;bottom:-11px;width:36px;height:36px;margin-left:-18px;border-radius:50%;background:#f4633f;border:3px solid #fffdf4;box-shadow:0 2px 6px rgba(5,35,45,.5);display:none}
+.tag svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:4.4;stroke-linecap:round;stroke-linejoin:round}
+.o.hint .tag{display:block}.o.to .tag svg{transform:rotate(180deg)}
+.no{animation:no .3s}
+@keyframes no{25%{margin-left:-5px}75%{margin-left:5px}}
+@keyframes pop{0%{transform:scale(0)}}
+@keyframes fade{0%{fill:#e4f6f4}}
+#msg span{white-space:nowrap}
+@media (max-width:379px){#msg span{font-size:18px;padding:6px 12px}}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="board"></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="undo"><svg viewBox="0 0 32 32"><path d="M12 6l-7 7 7 7M6 13h12a8 8 0 0 1 0 15h-5"/></svg>Undo</button>
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="more"><svg viewBox="0 0 32 32"><path d="M4 5h14M7 5q1 5-1 9c-4 8-1 13 2 13h6c3 0 6-5 2-13q-2-4-1-9M26 7v10M21 12h10"/></svg>Extra vase</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="flowers.js"></script><script src="engine.js"></script><script src="levels.js"></script>
+<script>{
+$('defs').innerHTML=FLOWERS.defs+`<linearGradient id="glass" x2="1" y2="1"><stop offset="0" stop-color="#fbffff" stop-opacity=".9"/><stop offset=".5" stop-color="#d8f0ef" stop-opacity=".8"/><stop offset="1" stop-color="#a9d8da" stop-opacity=".86"/></linearGradient>
+<linearGradient id="gold" x2="1" y2="1"><stop offset="0" stop-color="#fffdf0" stop-opacity=".97"/><stop offset=".55" stop-color="#ffeeb4" stop-opacity=".95"/><stop offset="1" stop-color="#f2cd72" stop-opacity=".95"/></linearGradient>`;
+const NAME=FLOWERS.names,CAP=Vase.CAP,B=$('board');
+/* ---------- State: g.v is the vases, g.h every move so far (so Undo works even after closing), g.x the extra vase ---------- */
+const KEY='flower-sort-1';let S={n:0,g:null,sound:true},pick=-1,glow=null,way=[],E=[],V=[],cells=[],s=50,pitch=47,hot=null,stale=true;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+/* After the last level the harder half comes round again with other flowers in other vases, for as long as she likes */
+const level=n=>{const N=LEVELS.length,half=N/2,k=n<N?0:Math.floor((n-N)/half)+1,v=LEVELS[k?half+(n-N)%half:n].split(' ').map(w=>[...w].map(c=>(c.charCodeAt(0)-97+k*3)%10));return[...v.slice(k%v.length),...v.slice(0,k%v.length),[],[]]};
+const fresh=()=>{S.g={v:level(S.n),h:[],x:false};pick=-1;glow=null;way=[];stale=true;save()};
+const copy=v=>v.map(a=>a.slice()),at=v=>JSON.stringify(v);
+
+/* ---------- Drawing ---------- */
+const svg=(k,a='')=>`<svg ${a} aria-hidden="true"><use href="#fl${k}"/></svg>`;
+/* stale: the board still shows the level just finished, behind the winning sheet */
+function build(){stale=false;B.textContent='';V=[];E=S.g.v.map(v=>v.map(k=>{const e=document.createElement('div');e.className='fl';e.innerHTML=svg(k);B.append(e);return e}))}
+function vaseEl(){const b=document.createElement('button'),o=document.createElement('div');b.className='v';o.className='o';B.prepend(b);B.append(o);const q={b,o};b.onclick=e=>{if(!e.detail)tap(V.indexOf(q))};return q}
+/* one vase, drawn to size: a rolled rim, straight glass, a round bottom and a small foot */
+function glass(q,w,h){const r=Math.min(20,w*.3),body=`M1 5Q5 9 5 16V${h-15-r}Q5 ${h-9} ${5+r} ${h-9}H${w-5-r}Q${w-5} ${h-9} ${w-5} ${h-15-r}V16Q${w-5} 9 ${w-1} 5z`,m=w/2;
+ q.b.innerHTML=`<svg width="${w}" height="${h}"><path class="halo" d="${body}"/><g class="sprig">${[-1,1].map(d=>`<g transform="translate(${m+d*w*.33} 7) scale(${d} 1)">`+F('M0 2Q4-14 20-14Q20 0 0 2z','grn')+F('M-2 2Q-10-8-4-20Q8-12-2 2z','grn')+'</g>').join('')}</g><ellipse cx="${m}" cy="${h-5}" rx="${w*.3}" ry="5" fill="#5fa3a8" stroke="#3d7f86" stroke-width="1.5"/><path class="glass" d="${body}" stroke="#4d949a" stroke-width="2.5" stroke-linejoin="round"/></svg>`;
+ q.o.innerHTML=`<svg width="${w}" height="${h}"><path d="M1 5Q${m} 13 ${w-1} 5" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M1 5Q${m} 13 ${w-1} 5" fill="none" stroke="#4d949a" stroke-width="1.200" transform="translate(0 2.500)"/><path d="M10 22V${h-34}" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".75"/><path d="M${w-10} ${h-60}V${h-32}" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/>
+ <g class="bow" ><g transform="translate(${m} ${h-13}) scale(${Math.min(1,w/70)})">${F('M-3 3L-15 17l9-2 4 6 5-17zM3 3l12 14-9-2-4 6-5-17z','red')+F('M0 0Q-14-15-25-9Q-28 0-25 9Q-14 13 0 0zM0 0Q14-15 25-9Q28 0 25 9Q14 13 0 0z','red')+C(0,0,6,'red')}</g></g></svg><div class="tag"><svg viewBox="0 0 32 32"><path d="M16 25V8M9 14l7-7 7 7"/></svg></div>`}
+/* the rows and columns that give the largest flowers; the space above each vase is where lifted flowers wait */
+function layout(){const W=B.clientWidth,H=B.clientHeight,n=S.g.v.length;let best=null;
+ for(let r=1;r<4;r++){const c=Math.ceil(n/r),z=Math.min(82,W/c-15,(H/r-34)/(3*.93+1.6));if(!best||z>best.z+.5)best={z,r,c}}
+ s=Math.max(24,best.z);pitch=s*.93;const w=s+12,h=s+pitch*3+26,up=s*.6,cw=Math.min(W/best.c,w*1.55),ch=Math.min(H/best.r,(h+up)*1.18);cells=[];
+ for(let i=0;i<n;i++){const row=Math.floor(i/best.c),left=n-row*best.c,inrow=Math.min(best.c,left);cells.push({x:W/2+(i%best.c-(inrow-1)/2)*cw-w/2,y:H/2+(row-best.r/2)*ch+(ch-h-up)/2+up,w,h,cw,ch,up})}
+ B.style.setProperty('--s',s+'px')}
+const slot=(i,j)=>[cells[i].x+6,cells[i].y+cells[i].h-15-s-j*pitch],rim=i=>[cells[i].x+6,cells[i].y-s*.56];
+/* where a flower is on the screen right now, even halfway through a glide */
+const now=e=>{if(!e.an||e.an.playState==='finished'||!e.isConnected)return[e.x,e.y];const m=new DOMMatrix(getComputedStyle(e).transform);return[m.e,m.f]};
+const T=p=>`translate(${p[0]}px,${p[1]}px)`;
+function put(e,p,o={}){const same=e.x===p[0]&&e.y===p[1];if(same&&!o.via)return;const from=now(e);if(e.an)e.an.cancel();e.x=p[0];e.y=p[1];e.style.transform=T(p);if(calm||!o.glide||from[0]===undefined)return;
+ const pts=[from,...(o.via||[]),p],d=pts.slice(1).map((q,i)=>Math.hypot(q[0]-pts[i][0],q[1]-pts[i][1])),ms=d.map(x=>x<1?1:Math.min(420,130+x*.8)),all=ms.reduce((a,b)=>a+b);let t=0;
+ e.an=e.animate(pts.map((q,i)=>{const k={transform:T(q),offset:t/all,easing:i===pts.length-2?'cubic-bezier(.35,.1,.35,1.15)':'cubic-bezier(.45,.05,.45,1)'};t+=ms[i]||0;return k}),{duration:all,delay:o.wait||0,fill:'backwards'})}
+function draw(glide,fly){
+ const g=S.g;if(!B.clientWidth||!B.clientHeight)return;if(stale)build();paint(Math.floor(S.n/3)%SCENES.length);layout();
+ while(V.length>g.v.length){const q=V.pop();q.b.remove();q.o.remove()}while(V.length<g.v.length)V.push(vaseEl());
+ g.v.forEach((v,i)=>{const q=V[i],c=cells[i],d=Vase.done(v),kind=c.w+','+c.h;if(q.size!==kind){glass(q,c.w,c.h);q.size=kind}
+  for(const e of[q.b,q.o]){e.style.width=c.w+'px';e.style.height=c.h+'px';put(e,[c.x,c.y],{glide:glide&&e.x!==undefined});e.classList.toggle('done',d);e.classList.toggle('new',!!fly&&d&&fly.to===i);e.classList.toggle('hint',!!glow&&glow.includes(i));e.classList.toggle('to',!!glow&&glow[1]===i)}
+  q.b.setAttribute('aria-label',`Vase ${i+1}: `+(v.length?v.map(k=>NAME[k]).reverse().join(', ')+(d?', finished':''):'empty'));
+  const r=pick===i?Vase.run(v):0;
+  E[i].forEach((e,j)=>{let p=slot(i,j);const up=j>=v.length-r;if(up)p=[p[0],rim(i)[1]+(v.length-1-j)*pitch];
+   const k=fly&&fly.to===i?v.length-1-j:9,moving=fly&&k<fly.n;e.style.zIndex=moving?100+j:up?60+j:10+j;
+   /* the flower on top leaves first: up out of its vase, across, then down */
+   put(e,p,moving?{glide,via:[...(e.y>rim(fly.from)[1]+1?[[rim(fly.from)[0],rim(fly.from)[1]]]:[]),rim(i)],wait:(fly.n-1-k)*70}:{glide});
+   if(moving)setTimeout(()=>{if(S.g===g&&E[i][j]===e)e.style.zIndex=pick===i?60+j:10+j},800)})});
+ $('title').textContent='Level '+(S.n+1);const over=Vase.won(g.v);$('undo').disabled=!g.h.length||over;$('more').disabled=g.x||over;$('hint').disabled=over}
+
+/* ---------- Play ---------- */
+const wobble=i=>{for(const e of[V[i].b,V[i].o,...E[i]]){e.classList.remove('no');void e.offsetWidth;e.classList.add('no')}};
+const shift=(a,b,n)=>{Vase.pour(S.g.v,a,b,n);for(let i=0;i<n;i++)E[b].push(E[a].pop())};
+function tap(i){const v=S.g.v;if(i<0||Vase.won(v))return;
+ if(pick<0){if(!v[i].length){say('That vase is empty. Pick some flowers first.');return wobble(i)}if(Vase.done(v[i])){say('That vase is finished.');return wobble(i)}return lift(i)}
+ if(pick===i){pick=-1;tone(330);say('');return draw(true)}
+ const n=Vase.fits(v,pick,i);if(n)return move(pick,i,n);
+ if(Vase.done(v[i])){say('That vase is finished.');return wobble(i)}
+ /* no match: nothing moves, and the flowers she touched are lifted instead */
+ const full=v[i].length===CAP;lift(i);say(full?'That vase is full.':'Those two don’t match.')}
+function lift(i){pick=i;tone(440);say(!S.n&&!S.g.h.length?'Now tap an empty vase or a match.':'');draw(true)}
+function move(a,b,n){const g=S.g;shift(a,b,n);g.h.push([a,b,n]);pick=-1;glow=null;say('');save();draw(true,{from:a,to:b,n});tone(392);
+ if(Vase.done(g.v[b])){const c=cells[b];setTimeout(()=>{if(S.g!==g||!Vase.done(g.v[b]))return;tone(523,659,784);const r=B.getBoundingClientRect();burst(r.left+c.x+c.w/2,r.top+c.y+c.h/2,12,90)},calm?0:560)}
+ after()}
+function after(){const g=S.g,k=g.h.length;if(Vase.won(g.v))return setTimeout(()=>{if(S.g===g)win()},calm?300:1300);
+ if(cornered())setTimeout(()=>{if(S.g===g&&g.h.length===k&&$('veil').hidden)stuck()},calm?100:900)}
+/* cornered: no move left, or only a handful that all lead nowhere */
+const cornered=()=>Vase.solve(S.g.v,12)===false;
+/* Remembers the way it found, so one hint leads on to the next instead of going in circles */
+function next(){const k=at(S.g.v);let i=way.findIndex(w=>w[0]===k);if(i<0){const w=Vase.solve(S.g.v,20000);if(!w||!w.length)return null;const p=copy(S.g.v);way=w.map(m=>{const r=[at(p),m];Vase.pour(p,...m);return r});i=0}return way[i][1]}
+function hint(){const g=S.g;if(Vase.won(g.v))return;const m=next();if(!m)return stuck();pick=-1;glow=[m[0],m[1]];draw(true);tone(523);
+ say(`Move the ${NAME[g.v[m[0]][g.v[m[0]].length-1]]} as shown.`)}
+/* takes back one step without drawing; the extra vase is a step too */
+const back=()=>{const m=S.g.h.pop();if(m[0]<0){S.g.v.pop();E.pop();S.g.x=false;return null}shift(m[1],m[0],m[2]);return{from:m[1],to:m[0],n:m[2]}};
+function undo(){if(!S.g.h.length||Vase.won(S.g.v))return;pick=-1;glow=null;const f=back();say(cornered()?HELP:'');save();tone(330);draw(true,f)}
+function goodSpot(){pick=-1;glow=null;while(S.g.h.length&&!Vase.solve(S.g.v,20000))back();save();tone(330,392);draw(true);say('Back to a good spot.')}
+function extra(){if(S.g.x||Vase.won(S.g.v))return;pick=-1;glow=null;S.g.v.push([]);E.push([]);S.g.x=true;S.g.h.push([-1,0,0]);save();tone(392,523,659);draw(true);say('Here is an extra empty vase.')}
+/* only ever offers an extra vase here when it truly opens a way through */
+function stuck(){const helps=!S.g.x&&Vase.solve([...S.g.v,[]],20000);pick=-1;glow=null;draw(true);
+ sheet(`<h2>This way is stuck</h2><p>No harm done. ${helps?'An extra vase will open it up, or you can go back a little.':'Let’s go back to where it still works out.'}</p>`,[...(helps?[['Add an extra vase',extra]]:[]),['Go back to a good spot',goodSpot],['Undo my last move',undo]])}
+function win(){const p=S.n%3,ve=VERSES[(Math.floor(S.n/3)+3)%VERSES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;fresh();sheet(`<h2>Beautiful!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:(2-p)+' more '+(p===1?'level':'levels')+' to finish the verse.'}</p>`,[['Next level',()=>{say('');draw()}],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+const again=()=>{fresh();say('');draw()};
+function settings(){sheet('<h2>Flower Sort</h2>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this level again',again],['Start over from level 1',()=>sheet('<h2>Are you sure?</h2><p>You are on level '+(S.n+1)+'. This goes all the way back to level 1.</p>',[['No, keep my place',()=>{}],['Yes, start over',()=>{S.n=0;again();welcome()}]])]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+const HELP='Tap Hint and we’ll find a way.',welcome=()=>say('Tap a vase, then tap where to move.');
+/* The whole space around a vase counts. Sliding from one vase to another works as well as tapping twice. */
+const vaseAt=e=>{const r=B.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;return cells.findIndex(c=>Math.abs(x-c.x-c.w/2)<=c.cw/2&&Math.abs(y-(c.y+(c.h-c.up)/2))<=c.ch/2)};
+B.onpointerdown=e=>{if(!e.isPrimary)return;const i=vaseAt(e);hot=null;if(i<0)return;tap(i);if(pick===i)hot=i};
+B.onpointerup=e=>{const a=hot;hot=null;if(a===null||pick!==a)return;const i=vaseAt(e);if(i<0||i===a)return;const n=Vase.fits(S.g.v,a,i);if(n)move(a,i,n)};
+B.onpointercancel=()=>{hot=null};
+$('undo').onclick=undo;$('hint').onclick=hint;$('more').onclick=extra;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+/* ---------- Opening: a saved position is used only if every part of it makes sense, back to its first move ---------- */
+function good(g){if(!g||!Array.isArray(g.v)||!Array.isArray(g.h)||g.v.length>13||!g.v.every(v=>Array.isArray(v)&&v.length<=CAP&&v.every(k=>Number.isInteger(k)&&k>=0&&k<10)))return false;
+ const c=Array(10).fill(0);g.v.flat().forEach(k=>c[k]++);if(!c.every(x=>!x||x===CAP))return false;const kinds=c.filter(x=>x).length;if(kinds<3||g.v.length!==kinds+2+(g.x===true?1:0))return false;
+ const p=copy(g.v);let x=g.x===true;for(let i=g.h.length;i--;){const m=g.h[i];if(!Array.isArray(m))return false;const [a,b,n]=m;if(a===-1){if(!x||p.pop().length)return false;x=false;continue}
+  if(a===b||!p[a]||!p[b]||!(n>0)||p[b].length<n||p[a].length+n>CAP)return false;Vase.pour(p,b,a,n);if(Vase.fits(p,a,b)!==n)return false}
+ return !x&&!!Vase.solve(p,20000)}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&typeof o==='object'){if(Number.isSafeInteger(o.n)&&o.n>=0)S.n=o.n;S.sound=o.sound!==false;if(good(o.g))S.g={v:o.g.v,h:o.g.h,x:o.g.x===true}}}catch(e){}
+if(!S.g)fresh();else if(Vase.won(S.g.v)){S.n++;fresh()}
+if(!S.n&&!S.g.h.length)welcome();else if(cornered())say(HELP);
+const ro=new ResizeObserver(()=>{if(!stale||$('veil').hidden)draw()});ro.observe(B);draw();
+window.GAME={get S(){return S},draw,go(n){S.n=n;again()},next,at(i){const r=B.getBoundingClientRect(),c=cells[i];return[r.left+c.x+c.w/2,r.top+c.y+c.h/2]},get size(){return s},get pick(){return pick},get glow(){return glow},names:NAME,level};
+}</script></body></html>

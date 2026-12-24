@@ -4,9 +4,11 @@
     { "type": "game", "label": "Games", "page": "games/index.html", "icon": "icons/games.png", "wide": true },
     { "type": "phone",    "label": "Phone" },
     { "type": "messages", "label": "Messages" },
-    { "type": "app",  "label": "Spotify", "package": "com.spotify.music" },
+    { "type": "camera",   "label": "Camera" },
+    { "type": "app",  "label": "Gallery", "package": "com.sec.android.gallery3d" },
     { "type": "app",  "label": "YouTube", "package": "com.google.android.youtube" },
+    { "type": "app",  "label": "Spotify", "package": "com.spotify.music" },
     { "type": "app",  "label": "Suno",    "package": "com.suno.android" },
-    { "type": "camera", "label": "Camera" }
+    { "type": "news", "label": "News", "icon": "icons/news.png" }
   ]
 }
