@@ -60,6 +60,10 @@ class LogicTest {
         val now = 100 * 86_400_000L; fun s(t: String, d: Int) = Story(t, "https://e.com/$t", "", now - d * 86_400_000L, "")
         assertEquals(listOf("b", "a"), mix(listOf(s("a", 2), s("b", 1), s("a", 2), s("old", 40)), now).map { it.title }); assertEquals(1, mix(listOf(s("old", 40)), now).size)
     }
+    @Test fun closestNewsGoesOnTop() {
+        val s = (1..6).map { Story("s$it", "https://e.com/$it", "", it * 1000L, "") }
+        assertEquals(listOf("s4", "s3", "s2", "s6", "s5", "s1"), mix(s, 10_000L, s.take(4)).map { it.title })
+    }
     @Test fun savedCopyComesBackTheSame() {
         val s = Saved(mapOf("solitaire-1" to "{\"n\":3,\"q\":\"it’s\"}"), Place("Town", "Area", 1.5, -2.25).json(), listOf(Source("N", "https://e.com/f")))
         assertEquals(s, Saved.of(s.json())); assertEquals(Place("Town", "Area", 1.5, -2.25), Place.of(s.town)); assertTrue(runCatching { Saved.of("{}") }.isFailure)

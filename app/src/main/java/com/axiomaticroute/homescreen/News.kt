@@ -47,10 +47,13 @@ fun feedIn(html: String, page: String): String? = Regex("<link\\b[^>]*>", RegexO
     .firstOrNull { it.contains(Regex("application/(rss|atom)\\+xml")) }
     ?.let { Regex("href=[\"']([^\"']+)").find(it)?.groupValues?.get(1) }?.let { runCatching { URI(page).resolve(plain(it)).toString() }.getOrNull() }
 
-/** Newest first, the same story only once, and nothing older than two weeks unless there is little else. */
-fun mix(all: List<Story>, now: Long): List<Story> {
+/** Newest first, the same story only once, and nothing older than two weeks unless there is little else. The newest three from [first], the closest to home, go on top. */
+fun mix(all: List<Story>, now: Long, first: List<Story> = emptyList()): List<Story> {
     val s = all.distinctBy { it.link.substringBefore('?') }.distinctBy { it.title.lowercase() }.sortedByDescending { it.time }
-    return s.filter { it.time > now - 14 * 86_400_000L }.ifEmpty { s }.take(60)
+    val recent = s.filter { it.time > now - 14 * 86_400_000L }.ifEmpty { s }
+    val near = first.map { it.link }.toSet()
+    val top = recent.filter { it.link in near }.take(3)
+    return (top + (recent - top.toSet())).take(60)
 }
 
 /** News pages the family chose. The list stays on this phone. */
@@ -69,12 +72,12 @@ class News(ctx: Context) {
             bytes = fetch(url, 3_000_000); parseFeed(bytes)
         }
         require(got.second.isNotEmpty()) { "empty feed" }
-        return Source(got.first.ifEmpty { URI(url).host.removePrefix("www.") }, url)
+        return Source(URI(url).host.removePrefix("www."), url) // feeds often call themselves just "Local"; the site's name is the station's
     }
 
     /** Whatever could be fetched; null when nothing could. */
     fun load(): List<Story>? {
         val got = sources.map { s -> runCatching { parseFeed(fetch(s.url, 3_000_000)).second.map { it.copy(source = s.name) } }.getOrNull() }
-        return if (got.all { it == null }) null else mix(got.filterNotNull().flatten(), System.currentTimeMillis())
+        return if (got.all { it == null }) null else mix(got.filterNotNull().flatten(), System.currentTimeMillis(), got.first().orEmpty())
     }
 }

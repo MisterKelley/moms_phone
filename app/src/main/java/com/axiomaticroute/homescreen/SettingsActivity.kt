@@ -64,7 +64,7 @@ class SettingsActivity : ComponentActivity() {
             copyNote = runCatching {
                 val s = Saved(readGames(this@SettingsActivity), weather.place?.json(), news.sources)
                 withContext(Dispatchers.IO) { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(s.json().toByteArray()) } }
-                "Saved a copy of ${s.games.size} games"
+                "Saved a copy of everything she has finished"
             }.getOrDefault("That didn’t work. Nothing was changed.")
         }
     }
@@ -75,7 +75,7 @@ class SettingsActivity : ComponentActivity() {
                 val s = Saved.of(withContext(Dispatchers.IO) { contentResolver.openInputStream(uri)!!.use { it.readBytes() } }.decodeToString())
                 writeGames(this@SettingsActivity, s.games)
                 Place.of(s.town)?.let { weather.place = it }; if (s.news.isNotEmpty()) news.sources = s.news
-                "Brought back ${s.games.size} games"
+                "Brought back everything in that copy"
             }.getOrDefault("That file can’t be used. Nothing was changed.")
         }
     }
@@ -186,8 +186,9 @@ class SettingsActivity : ComponentActivity() {
                     busy = false; look()
                 } }
             } }
-            item { Line("Weather town", weather.place?.let { it.name + ", " + it.area } ?: "Not chosen yet, so no weather is shown") { page = Page.TOWN } }
-            item { Line("News pages", news.sources.joinToString(", ") { it.name }.ifEmpty { "None yet, so the News tile is hidden" }) { page = Page.NEWS } }
+            // these two read copyNote so that they are drawn again after a saved copy is brought back
+            item { Line("Weather town", copyNote.let { weather.place }?.let { it.name + ", " + it.area } ?: "Not chosen yet, so no weather is shown") { page = Page.TOWN } }
+            item { Line("News pages", copyNote.let { news.sources }.joinToString(", ") { it.name }.ifEmpty { "None yet, so the News tile is hidden" }) { page = Page.NEWS } }
             item { Line("Save a copy of her games", copyNote) { picking = true; runCatching { saveCopy.launch("moms-phone-games.json") }.onFailure { picking = false } } }
             item {
                 var sure by remember { mutableStateOf(false) }
@@ -253,7 +254,7 @@ class SettingsActivity : ComponentActivity() {
         val scope = rememberCoroutineScope()
         var typed by remember { mutableStateOf("") }
         var list by remember { mutableStateOf(news.sources) }
-        var note by remember { mutableStateOf("Paste the address of a news page, such as a TV station’s local news. More than one is fine.") }
+        var note by remember { mutableStateOf("Paste the address of a news page, such as a TV station’s local news. More than one is fine. The first one’s newest stories go on top.") }
         var busy by remember { mutableStateOf(false) }
         fun add() {
             val all = typed.split(Regex("\\s+")).filter { it.contains('.') }.take(10)
