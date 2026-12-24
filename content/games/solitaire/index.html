@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Solitaire</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:760px;margin:0 auto}
+#board{flex:1;position:relative;min-height:0;margin:8px 5px 0;touch-action:none}
+.slot,.card{position:absolute;left:0;top:0;border-radius:9px}
+.slot{background:rgba(9,48,46,.42);box-shadow:inset 0 0 0 2px rgba(255,253,244,.55);display:grid;place-items:center}
+.slot svg{width:62%;opacity:.6}
+.card{transition:transform .2s cubic-bezier(.3,.7,.3,1);will-change:transform;background:linear-gradient(155deg,#fff 40%,#f6efdc);box-shadow:inset 0 0 0 1px #cbb88d,0 2px 5px rgba(8,30,40,.45);overflow:hidden;color:#142a3a}
+.card.red{color:#c8102e}
+.card b{position:absolute;left:7%;top:1px;font:800 var(--f)/1.08 var(--round);letter-spacing:-.06em}
+.card .s{position:absolute;right:6%;top:calc(var(--f)*.17);width:calc(var(--f)*.68);height:calc(var(--f)*.68)}
+.card .m{position:absolute;left:9%;right:9%;bottom:4%;width:82%;height:58%}
+.card svg{display:block}
+.card.down{background:#1c7d6c;box-shadow:inset 0 0 0 1px #0e4b42,inset 0 0 0 3px #fffdf4,0 2px 5px rgba(8,30,40,.45)}.card.down>*{display:none}
+.card.down::after{content:"";position:absolute;inset:5px;border-radius:5px;background:radial-gradient(circle at 50% 50%,#ffd45e 0 14%,transparent 15%),radial-gradient(circle at 50% 22%,#ffb3c8 0 20%,transparent 21%),radial-gradient(circle at 50% 78%,#ffb3c8 0 20%,transparent 21%),radial-gradient(circle at 22% 50%,#ffb3c8 0 20%,transparent 21%),radial-gradient(circle at 78% 50%,#ffb3c8 0 20%,transparent 21%),#14594f;background-size:17px 17px}
+.card.deep{box-shadow:inset 0 0 0 1px #cbb88d}
+.card.drag{transition:none}
+.card.ten b{letter-spacing:-.13em;left:6%}
+.card.no{animation:no .3s}.card.hint,.slot.hint{box-shadow:0 0 0 5px #ff7a59,0 0 16px 6px #ffd45e}.card.hint{background:#fff1b8}.card.down.hint{background:#1c7d6c}
+.card.down.deep{box-shadow:none}
+@keyframes no{25%{margin-left:-5px}75%{margin-left:5px}}
+#fin{font:800 21px/1 var(--round);background:linear-gradient(#ff9270,#f4633f);color:#2b0f06;border-radius:24px;min-height:48px;padding:0 26px;box-shadow:0 4px 0 #b23f22}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="board"></div>
+<div id="msg" role="status"><span></span><button id="fin" hidden>Finish it for me</button></div>
+<div id="tools">
+<button id="undo"><svg viewBox="0 0 32 32"><path d="M12 6l-7 7 7 7M6 13h12a8 8 0 0 1 0 15h-5"/></svg>Undo</button>
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="mix"><svg viewBox="0 0 32 32"><path d="M4 9h5c7 0 7 14 14 14h4M4 23h5c3 0 4-2 6-5M18 13c1-2 3-4 5-4h4M23 5l4 4-4 4M23 19l4 4-4 4"/></svg>Shuffle</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="engine.js"></script><script src="deals.js"></script>
+<script>{
+/* ---------- Cards ---------- */
+const NAMES=['A','2','3','4','5','6','7','8','9','10','J','Q','K'],LONG=['Ace','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Jack','Queen','King'],SUITS=['spades','hearts','diamonds','clubs'];
+const PIP=['M50 8C62 32 90 44 90 66c0 20-24 25-34 10 0 12 4 18 12 22H32c8-4 12-10 12-22-10 15-34 10-34-10C10 44 38 32 50 8z','M50 96C14 68 8 48 10 34 13 12 40 8 50 30 60 8 87 12 90 34c2 14-4 34-40 62z','M50 4L86 52 50 100 14 52z','M50 8a21 21 0 0 1 17 34 21 21 0 1 1-12 36c0 10 5 17 12 20H33c7-3 12-10 12-20A21 21 0 1 1 33 42 21 21 0 0 1 50 8z'];
+const CROWN=F('M10 82L4 30l24 20L50 12l22 38 24-20-6 52z','yel')+F('M10 82h80v16H10z','red')+C(50,14,7,'red')+C(6,30,6,'blu')+C(94,30,6,'blu')+C(30,90,4,'wht')+C(50,90,4,'wht')+C(70,90,4,'wht');
+$('defs').innerHTML=HUEDEFS+PIP.map((d,i)=>`<symbol id="p${i}" viewBox="0 0 100 104"><path d="${d}" fill="${i===1||i===2?'#d5142f':'#1b2f40'}"/></symbol>`).join('')+`<symbol id="pic10" viewBox="-6 0 112 110">${ART.bluebird}</symbol><symbol id="pic11" viewBox="-4 0 108 110">${ART.rose}</symbol><symbol id="pic12" viewBox="-8 0 116 108">${CROWN}</symbol>`;
+const use=(id,c)=>`<svg class="${c}" aria-hidden="true"><use href="#${id}"/></svg>`;
+const els=Array.from({length:52},(_,c)=>{const e=document.createElement('div');e.dataset.c=c;e.innerHTML=`<b>${NAMES[Eng.rank(c)]}</b>${use('p'+Eng.suit(c),'s')}${use(Eng.rank(c)>9?'pic'+Eng.rank(c):'p'+Eng.suit(c),'m')}`;return e});
+const slots=Array.from({length:12},(_,i)=>{const e=document.createElement('div');e.className='slot';e.dataset.slot=i<4?'f'+i:i===4?'s':i<12?'t'+(i-5):'';
+ if(i<4)e.innerHTML=`<svg viewBox="0 0 100 104"><path d="${PIP[i]}" fill="#fffdf4"/></svg>`;if(i===4)e.innerHTML='<svg viewBox="0 0 32 32" fill="none" stroke="#fffdf4" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M26 16a10 10 0 1 1-3-7M24 3v7h-7"/></svg>';return e});
+$('board').append(...slots,...els);
+
+/* ---------- State ---------- */
+const KEY='solitaire-1';let S={n:0,g:null,sound:true},hist=[],glow=[],busy=false,auto=0,W=50,H=71,X=[],drag=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const snap=()=>{hist.push(JSON.stringify(S.g));if(hist.length>400)hist.shift()};
+const fresh=()=>{S.g=Eng.deal(DEALS[S.n%DEALS.length]);hist=[];glow=[];save()};
+const top=a=>a[a.length-1],colOf=c=>S.g.t.findIndex(t=>t.includes(c)),nameOf=c=>LONG[Eng.rank(c)]+' of '+SUITS[Eng.suit(c)];
+
+/* ---------- Drawing: every card is one element that glides to wherever it now belongs ---------- */
+function layout(){
+ const b=$('board'),gap=4;W=Math.min((b.clientWidth-gap*6)/7,92);H=W*1.42;const ox=(b.clientWidth-W*7-gap*6)/2;X=Array.from({length:7},(_,i)=>ox+i*(W+gap));
+ b.style.setProperty('--f',W*.56+'px')}
+function put(e,x,y,z){e.style.width=W+'px';e.style.height=H+'px';e.style.zIndex=z;e.style.transform=`translate(${x}px,${y}px)`;e.x=x;e.y=y}
+function draw(){
+ const g=S.g;layout();paint(Math.floor(S.n/3)%SCENES.length);const T=H+14,room=$('board').clientHeight-T-H-6;
+ for(let i=0;i<4;i++)put(slots[i],X[i],2,0);put(slots[4],X[6],2,0);for(let i=0;i<7;i++)put(slots[5+i],X[i],T,0);
+ slots.forEach(e=>e.classList.toggle('hint',glow.includes(e.dataset.slot)));
+ const card=(c,x,y,z,up,deep)=>{const e=els[c];e.className='card'+(deep?' deep':'')+(Eng.rank(c)===9?' ten':'')+(Eng.red(c)?' red':'')+(up?'':' down')+(glow.includes(c)?' hint':'');put(e,x,y,z);e.setAttribute('aria-label',up?nameOf(c):'Face down card')};
+ for(let s=0;s<4;s++)for(let r=0;r<g.f[s];r++)card(s*13+r,X[s],2,r+1,true,r<g.f[s]-1);
+ g.s.forEach((c,i)=>card(c,X[6],2,i+1,false,i<g.s.length-1));
+ /* the waste shows its last two cards, so she can see what is coming back */
+ g.w.forEach((c,i)=>card(c,i===g.w.length-2?X[4]+(W+4)*.5:i===g.w.length-1?X[5]:X[4]+(W+4)*.5,2,i+60,true,i<g.w.length-2));
+ g.t.forEach((col,i)=>{const d=g.d[i],u=col.length-1-d;let dn=W*.22,up=W*.64;const need=d*dn+Math.max(0,u)*up;if(need>room){const k=Math.max(0,room-d*dn*.6);dn*=.6;up=Math.min(up,k/Math.max(1,u))}
+  let y=T;col.forEach((c,j)=>{card(c,X[i],y,j+1,j>=d);y+=j<d?dn:up})});
+ $('title').textContent='Solitaire '+(S.n+1);$('undo').disabled=!hist.length||busy;$('mix').disabled=Eng.easy(g);$('fin').hidden=!Eng.easy(g)||Eng.won(g)||busy;if(!$('fin').hidden)say('')}
+
+/* ---------- Play ---------- */
+const legal=(c,to)=>to[0]==='f'?Eng.home(c,S.g.f):Eng.fits(c,S.g.t[+to[1]]);
+const source=c=>{const g=S.g;if(top(g.w)===c)return'k';const i=colOf(c);if(i>=0)return g.t[i].indexOf(c)>=g.d[i]?i:null;return g.f[Eng.suit(c)]-1===Eng.rank(c)?'h':null};
+const runOf=(c,from)=>typeof from==='number'?S.g.t[from].slice(S.g.t[from].indexOf(c)):[c];
+function move(c,to){const from=source(c),t=to[0]==='f'?'f':+to[1];snap();glow=[];say('');Eng.play(S.g,{from,card:c,to:t});save();
+ runOf(c,t==='f'?'h':t).forEach((x,i)=>raise(x,i));draw();if(t==='f'){tone(523,784);const r=slots[Eng.suit(c)].getBoundingClientRect();burst(r.left+W/2,r.top+H/2,6,50)}else tone(392);after()}
+/* keep a travelling card above the rest until it lands */
+function raise(c,i){const e=els[c];setTimeout(()=>{e.style.zIndex=500+i});setTimeout(()=>{if(!drag)draw()},230)}
+function after(){const g=S.g;if(Eng.won(g))return setTimeout(win,350);if(!Eng.easy(g)&&!Eng.moves(g).length)setTimeout(()=>{if(S.g===g&&$('veil').hidden)stuck()},450)}
+function stock(){const g=S.g;if(!g.s.length&&!g.w.length)return;snap();glow=[];say('');if(g.s.length){const c=g.s.pop();g.w.push(c);tone(330);save();raise(c,0)}else{g.s=g.w.reverse();g.w=[];tone(294,330);save()}draw()}
+function best(c){const from=source(c),g=S.g;if(from===null)return null;const run=runOf(c,from);
+ if(run.length===1&&from!=='h'&&Eng.home(c,g.f))return'f'+Eng.suit(c);
+ const ok=g.t.map((t,i)=>i).filter(i=>i!==from&&Eng.fits(c,g.t[i])&&!(typeof from==='number'&&!g.t[i].length&&g.t[from][0]===c));
+ return ok.length?'t'+ok.sort((a,b)=>g.d[b]-g.d[a])[0]:null}
+function tapCard(c){
+ if(S.g.s.includes(c))return stock();const from=source(c);
+ if(from===null){return say(S.g.w.includes(c)?'':'Face down cards turn over when they are uncovered.')}
+ const to=from==='h'?null:best(c);if(to)return move(c,to);
+ glow=[];draw();runOf(c,from).forEach(x=>{const e=els[x];void e.offsetWidth;e.classList.add('no')});if(from!=='h')say('That card has nowhere to go yet.')}
+/* Drag works too, for those who like it. A finger that hardly moves counts as a tap. */
+$('board').onpointerdown=e=>{if(busy||drag||!e.isPrimary)return;const t=e.target.closest('.card,.slot');if(!t)return;
+ if(t.classList.contains('slot')){if(t.dataset.slot==='s')stock();return}
+ const c=+t.dataset.c,from=source(c);drag={c,from,x:e.clientX,y:e.clientY,on:false,run:from===null||S.g.s.includes(c)?[]:runOf(c,from)};try{$('board').setPointerCapture(e.pointerId)}catch(x){}};
+$('board').onpointermove=e=>{const d=drag;if(!d||!d.run.length)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.on&&Math.hypot(dx,dy)<12)return;d.on=true;
+ d.run.forEach((c,i)=>{const q=els[c];q.classList.add('drag');q.style.zIndex=600+i;q.style.transform=`translate(${q.x+dx}px,${q.y+dy}px)`})};
+const drop=e=>{const d=drag;if(!d)return;drag=null;if(!d.on){if(e.type==='pointerup')tapCard(d.c);return}
+ const q=els[d.c],x=q.x+e.clientX-d.x,y=q.y+e.clientY-d.y;d.run.forEach(c=>els[c].classList.remove('drag'));let to=null,far=1e9;
+ if(e.type==='pointerup')for(const s of[...Array(4).keys()].map(i=>'f'+i).concat([...Array(7).keys()].map(i=>'t'+i))){const i=+s[1];if(s[0]==='t'?i===d.from:d.run.length>1||d.from==='h'||i!==Eng.suit(d.c))continue;if(!legal(d.c,s))continue;
+  const col=S.g.t[i],ty=s[0]==='f'?2:col.length?els[top(col)].y:slots[5+i].y,m=Math.abs(x-X[i])/W+Math.max(0,Math.abs(y-ty)-H*.4)/H;if(Math.abs(x-X[i])<W*.95&&m<1.6&&m<far){far=m;to=s}}
+ if(to)move(d.c,to);else draw()};
+$('board').onpointerup=drop;$('board').onpointercancel=drop;
+
+/* Remembers the way to win it found, so one hint leads on to the next instead of going in circles */
+let plan=new Map();const spot=g=>JSON.stringify([g.t,g.d,g.f]);
+function wayFrom(g){const k=spot(g);if(plan.has(k))return plan.get(k);const way=Eng.solve(g,6000);if(!way)return null;plan=new Map();const q=Eng.clone(g);way.forEach((m,i)=>{plan.set(spot(q),way.slice(i));Eng.play(q,m)});return way}
+function hint(){if(busy)return;const g=S.g;if(Eng.easy(g))return say('Tap “Finish it for me”.');
+ /* look for a way to win from here; if there is none, say so kindly and offer Shuffle */
+ const way=wayFrom(g),m=way&&way[0]||Eng.moves(g)[0];if(!m)return stuck();
+ if(m.from==='k'&&top(g.w)!==m.card){glow=[...(g.s.length?[top(g.s)]:['s'])];say(g.s.length?'Turn over the next card.':'Tap to go through the cards again.')}
+ else{glow=[...runOf(m.card,m.from),m.to==='f'?(g.f[Eng.suit(m.card)]?Eng.suit(m.card)*13+g.f[Eng.suit(m.card)]-1:'f'+Eng.suit(m.card)):g.t[m.to].length?top(g.t[m.to]):'t'+m.to];say(way?'Try this move.':'Try this, or tap Shuffle for easier cards.')}
+ draw()}
+function mix(){if(busy||Eng.easy(S.g))return;snap();glow=[];S.g=Eng.reshuffle(S.g);save();tone(330,392,440,523);draw();say('Hidden cards mixed. This one can be won.');if(!Eng.solve(S.g,6000))say('Hidden cards mixed. Keep going!')}
+function undo(){if(busy||!hist.length)return;S.g=JSON.parse(hist.pop());glow=[];say('');save();draw()}
+function finish(){if(busy)return;snap();glow=[];busy=true;draw();const g=S.g;const step=()=>{if(S.g!==g||!busy)return;
+  if(Eng.won(g)){busy=false;save();draw();return setTimeout(win,300)}
+  const src=[...g.t.map((t,i)=>[top(t),i]),[top(g.w),'k']].filter(([c])=>c!==undefined&&Eng.home(c,g.f)).sort((a,b)=>Eng.rank(a[0])-Eng.rank(b[0]))[0];
+  if(src){Eng.play(g,{from:src[1],card:src[0],to:'f'});draw();els[src[0]].style.zIndex=500;tone(523+Eng.rank(src[0])*30)}
+  else{if(g.s.length)g.w.push(g.s.pop());else{g.s=g.w.reverse();g.w=[]}draw()}
+  auto=setTimeout(step,src?120:60)};step()}
+function stuck(){sheet('<h2>No moves left</h2><p>No problem. Let’s mix the hidden cards and carry on.</p>',[['Mix the hidden cards',mix],['Undo my last move',undo]])}
+function win(){const p=S.n%3,ve=VERSES[(Math.floor(S.n/3)+2)%VERSES.length];tone(523,659,784,1047,1319);const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' ');
+ S.n++;fresh();sheet(`<h2>Well done!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV<br>Next stop: '+SCENES[Math.floor(S.n/3)%SCENES.length].name:'Win '+(2-p)+' more '+(p===1?'game':'games')+' to finish the verse.'}</p>`,[['Next game',()=>{say('');draw()}],['Home',goHome]]);
+ for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190)}
+function settings(){if(busy)return;sheet('<h2>Solitaire</h2>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Start this game again',()=>{fresh();say('');draw()}],['Deal a different game',()=>{S.n++;fresh();say('');draw()}]]);
+ $('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+$('undo').onclick=undo;$('hint').onclick=hint;$('mix').onclick=mix;$('fin').onclick=finish;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.g&&[...o.g.t.flat(),...o.g.s,...o.g.w].length+o.g.f.reduce((a,b)=>a+b)===52)S=Object.assign(S,o)}catch(e){}
+if(!S.g)fresh();if(Eng.won(S.g)){S.n++;fresh()}
+if(!S.n&&S.g.f.every(n=>!n)&&!S.g.w.length)say('Tap a card and it moves for you.');
+const ro=new ResizeObserver(draw);ro.observe($('board'));draw();after();
+window.GAME={get S(){return S},draw};
+}</script></body></html>

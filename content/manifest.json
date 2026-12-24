@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "files": {
   "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/fonts/atkinson-hyperlegible-latin-400-normal.woff2": "d64ba838ef5472bba248620ec4fd8b5aa7cf0db2908e0bb230600caf279ba7bc",
@@ -7,8 +7,16 @@
   "games/garden-tiles/fonts/baloo-2-latin-700-normal.woff2": "8e7ffc9b993aa8caa89bcab81e103c9eb2da4e3e042f37b7a5115d0ddbff12c0",
   "games/garden-tiles/fonts/baloo-2-latin-800-normal.woff2": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7",
   "games/garden-tiles/index.html": "6e76127b2f8c918bcbf0c3184da029571d6640fc43f7c718d0f8571da520bc42",
+  "games/index.html": "1c2c310a758292a2992b959131a661d9cefaadea06351a82aad743dbe96b3560",
+  "games/shared/garden.css": "83f18c3c2a092ae32a5ea0a0091b8f8f992b15245b7440693b683dc48e616663",
+  "games/shared/garden.js": "8f5d9bd6054429b2128ba72a5bb9c3c97019c1fcb5a0067d71e9de5125b0463d",
+  "games/solitaire/deals.js": "efa20e576c602beebae11b7970621fab33475814844f80ffe4aff3b07ae36370",
+  "games/solitaire/engine.js": "5ef488526446df423458aac6fe9b92ee4cf9d5bc54f52272494b446539fddd1c",
+  "games/solitaire/index.html": "a2715d69f60116b36b7fb2a1807413c3cbbaf5e2250cb9a4fb137fe84235c4bc",
+  "icons/games.png": "63d0c2cd389ac18c37764f839ac4fa9fa4e934907d43edc3c0f73dd9cb813ce9",
   "icons/mahjong.png": "cfa574ea209d43622cd41776dd234ba7dc1307525247e61091130f896bb5f8f3",
+  "icons/solitaire.png": "d7dbac5961bc8305da7e2d33a69c69e105263435535351d25e3bf4f2ffa37d19",
   "icons/tile-match.png": "ff6ca667f9521d103d65992fb5660df15600640340ccafe735582fcd4704e1da",
-  "layout.json": "d9e7782bdebf3da1af6d8d627f22d32e9f324af18ed92cf0b34b2df77e3397f2"
+  "layout.json": "8b1f110e1ccb8d131f6f2cbed1cb5a132aba9f6bcc499c9761a4287ef6bcf439"
  }
 }

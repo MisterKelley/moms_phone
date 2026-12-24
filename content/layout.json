@@ -1,8 +1,7 @@
 {
   "tiles": [
     { "type": "app",  "label": "Logos Bible", "package": "com.logos.androidlogos", "wide": true },
-    { "type": "game", "label": "Mahjong",     "page": "games/garden-tiles/index.html#mahjong",    "icon": "icons/mahjong.png" },
-    { "type": "game", "label": "Tile Match",  "page": "games/garden-tiles/index.html#tile-match", "icon": "icons/tile-match.png" },
+    { "type": "game", "label": "Games", "page": "games/index.html", "icon": "icons/games.png", "wide": true },
     { "type": "phone",    "label": "Phone" },
     { "type": "messages", "label": "Messages" },
     { "type": "app",  "label": "Spotify", "package": "com.spotify.music" },

@@ -10,7 +10,7 @@ class LogicTest {
     @Test fun shippedLayoutPutsLogosFirstAndWide() {
         val t = parseLayout(File(content, "layout.json").readText())
         assertEquals("com.logos.androidlogos", t[0].pkg); assertTrue(t[0].wide)
-        assertEquals(listOf(1, 2, 2, 2, 2), rows(t).map { it.size })
+        assertEquals(listOf(1, 1, 2, 2, 2), rows(t).map { it.size })
     }
     @Test fun shippedManifestMatchesFiles() {
         val m = parseManifest(File(content, "manifest.json").readText())

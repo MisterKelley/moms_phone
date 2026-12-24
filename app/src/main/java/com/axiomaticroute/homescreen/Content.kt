@@ -74,7 +74,13 @@ class Content(private val ctx: Context) {
         return true
     }
 
+    /** Phones drop connections now and then, so a failed download gets two more tries. */
     private fun fetch(url: String, max: Int): ByteArray {
+        for (wait in listOf(1_000L, 3_000L)) try { return fetchOnce(url, max) } catch (e: IOException) { Thread.sleep(wait) }
+        return fetchOnce(url, max)
+    }
+
+    private fun fetchOnce(url: String, max: Int): ByteArray {
         val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 15_000; c.readTimeout = 20_000; c.useCaches = false
         try {
