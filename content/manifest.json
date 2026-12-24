@@ -1,5 +1,5 @@
 {
- "version": 8,
+ "version": 9,
  "files": {
   "games/bible-quiz/index.html": "4d0d338dd4f5a34e233dcceb5efe73893cd4416374e38aeb8980fa3b35f59936",
   "games/bible-quiz/questions.js": "1389f3bfcd20975d4b4fa1281b733c4e3f310f65b81d4081b26b9ce9081b2c12",
@@ -18,8 +18,8 @@
   "games/garden-tiles/fonts/baloo-2-latin-800-normal.woff2": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7",
   "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/index.html": "6e76127b2f8c918bcbf0c3184da029571d6640fc43f7c718d0f8571da520bc42",
-  "games/index.html": "852240541db8db0a0ad9eb7177710207b52546456979af8fdadcbce94817d091",
-  "games/jigsaw/index.html": "34f3c943def857cd208b061cfeca53c067d78b80c88016e904f29761e20c2b0d",
+  "games/index.html": "16e22fe31702f070d978eb6add84a638de37cfbf739f26383d55479a0009dc0f",
+  "games/jigsaw/index.html": "7ca391bc452f2c0fa35cb0de283d356bc1aaa7f3fc7c5c769760f8ff7f4add7b",
   "games/jigsaw/pics/ark.webp": "25024ce4989882375316e1835a730e8964ecc117c0b61f87ad09e14105262642",
   "games/jigsaw/pics/balloons.webp": "c5c77c910c06fe4684fc00e61b93080ce59cd013e03f6f90d3d86b87f9a4d9de",
   "games/jigsaw/pics/barn.webp": "20e38b3decb4d1826bc6e6db72553ff1f1adbcd958a729381ba447016606bf19",
@@ -45,8 +45,8 @@
   "games/jigsaw/pics/train.webp": "1716320223c4fd1891b691180e5e2bd9327745ebdb421b672175d987583c9178",
   "games/jigsaw/pics/undersea.webp": "3f361d30b20383c37049b0b40ad5368567b6240bc9659ba83fb25d7dea152861",
   "games/jigsaw/pics/window.webp": "45bab8111b5950fba7a674aba45c0d163c5f5b458b3a072cf4e5fa1ca6fcafd8",
-  "games/memory/index.html": "fdbc3e7c5faa87438c48561e150d9adf2ebcec3685fa4147b71d74fa0301764d",
-  "games/memory/levels.js": "5a8b94fb43f92f5d362e202905ab49f624c98441688bf07743f1dd9a2f1baf14",
+  "games/memory/index.html": "e689aa093fd6b8ed04d9b3122e163ce417902b72af6f658884ceecfb67768efb",
+  "games/memory/levels.js": "9c33d96f4e1a76da9ad388aac799a48764a660473301cc7a6cf52621d5030dea",
   "games/memory/pictures.js": "e0b339dcddc771ee21fc848625fffe54715973ca5b6f50328f09d1168f7a2cd6",
   "games/quilt-blocks/fabrics.js": "e6ca3024ca4671fa14c933c0216c9efcc1c5a17621c0384694010bfda9bd84d5",
   "games/quilt-blocks/index.html": "9257a13219f7a79c643d8096108e87d87255f4ca411198d2de1dbfc63d9e44e9",

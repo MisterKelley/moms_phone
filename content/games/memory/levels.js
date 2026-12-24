@@ -25,7 +25,9 @@ function level(n){
  return{k,sets,set,rows:shapes[n%shapes.length],back:Math.floor(n/2)%8,look:n<12||n<70&&n%4===0||n===14}}
 /* Choose the pictures. A small set is topped up with ordinary ones. */
 const mixUp=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function deal(n){const v=level(n),own=mixUp([...SETS[v.set].pics]),p=[...own,...mixUp(SETS.mixed.pics.filter(x=>!own.includes(x)))].slice(0,v.sets);
+/* Family photos kept on the phone. With some there, every other level is made of them, topped up with our own pictures. */
+const FAMILY=(Array.isArray(window.PHOTOS)?window.PHOTOS:[]).map(p=>p&&p.id).filter(k=>/^photo-[\w-]+$/.test(k));
+function deal(n){const v=level(n),family=FAMILY.length&&n%2===0&&!SETS[v.set].alike;if(family)v.set='mixed';const own=mixUp(family?[...FAMILY]:[...SETS[v.set].pics]),p=[...own,...mixUp(SETS.mixed.pics.filter(x=>!own.includes(x)))].slice(0,v.sets);
  return{rows:[...v.rows],k:v.k,set:v.set,back:v.back,p:mixUp(p.flatMap(x=>Array(v.k).fill(x))),f:[],u:[],look:v.look}}
 /* ---------- Verses ---------- */
 /* King James Version, public domain, each in three parts: one part is uncovered at every win. Checked by tools/memory_test.py. */

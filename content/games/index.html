@@ -11,7 +11,7 @@ main h1{font:800 34px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rgba
 #list b{display:block;font:800 23px/1.1 var(--round)}#list span{font-size:16.5px;line-height:1.25}
 </style></head><body><canvas id="scene" aria-hidden="true"></canvas>
 <main><header><button id="back">Home</button><h1>Games</h1></header><nav id="list"></nav></main>
-<script src="shared/garden.js"></script>
+<script src="shared/garden.js"></script><script src="/photos/list.js"></script>
 <script>{
 /* To add a game: one line here. The note says where she is in that game; keys are what each game saves on this phone. */
 const saved=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}},at=(k,first,word='Level')=>{const n=saved(k).n;return n>0?word+' '+(n+1):first},board=k=>{const n=saved('garden-tiles-1')[k]?.level;return n?'Board '+n:0};
@@ -19,7 +19,7 @@ const GAMES=[
 ['Mahjong','garden-tiles/index.html#mahjong','mahjong',()=>board('mj')||'Match two tiles'],
 ['Tile Match','garden-tiles/index.html#tile-match','tile-match',()=>board('tm')||'Match three tiles'],
 ['Solitaire','solitaire/index.html','solitaire',()=>at('solitaire-1','All can be won','Game')],
-['Jigsaw','jigsaw/index.html','jigsaw',()=>saved('jigsaw-1').at?'Puzzle waiting':'25 pictures'],
+['Jigsaw','jigsaw/index.html','jigsaw',()=>saved('jigsaw-1').at?'Puzzle waiting':window.PHOTOS?.length?'Family photos':'25 pictures'],
 ['Word Search','word-search/index.html','word-search',()=>at('words-1','Bible verses','Verse')],
 ['Coloring','coloring/index.html','coloring',()=>saved('coloring-1').at?'Picture waiting':'Color by number'],
 ['TriPeaks','tripeaks/index.html','tripeaks',()=>at('tripeaks-1','Clear the cards')],

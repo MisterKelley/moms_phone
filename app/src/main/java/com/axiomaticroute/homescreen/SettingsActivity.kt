@@ -8,6 +8,11 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.foundation.Image
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -45,7 +50,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { ENTER, NEW, REPEAT, MENU, APPS, TOWN, NEWS, SONGS }
+private enum class Page { ENTER, NEW, REPEAT, MENU, APPS, TOWN, NEWS, SONGS, PHOTOS }
 
 /** For family. Everything here sits behind a PIN, and leaving the screen locks it again. */
 class SettingsActivity : ComponentActivity() {
@@ -81,6 +86,18 @@ class SettingsActivity : ComponentActivity() {
             }.getOrDefault("That file can’t be used. Nothing was changed.")
         }
     }
+    private val photos by lazy { Photos(applicationContext) }
+    private var pics by mutableStateOf<List<Photos.Photo>>(emptyList())
+    private var picNote by mutableStateOf("")
+    private val choosePhotos = registerForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(50)) { uris ->
+        picking = false
+        if (uris.isNotEmpty()) lifecycleScope.launch {
+            picNote = "Copying photos…"
+            val n = withContext(Dispatchers.IO) { photos.add(uris) { i -> picNote = "Copying photo $i of ${uris.size}…" } }
+            pics = photos.list()
+            picNote = when (n) { uris.size -> if (n == 1) "Added. It is in Jigsaw and Memory Match now." else "Added $n. They are in Jigsaw and Memory Match now."; 0 -> "Those photos couldn’t be used."; else -> "Added $n. ${uris.size - n} couldn’t be used." }
+        }
+    }
     private val askHome = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { look() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -88,7 +105,7 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         page = if (pin.isSet) Page.ENTER else Page.NEW
         setContent {
-            BackHandler { if (page in listOf(Page.APPS, Page.TOWN, Page.NEWS, Page.SONGS)) page = Page.MENU else finish() }
+            BackHandler { if (page in listOf(Page.APPS, Page.TOWN, Page.NEWS, Page.SONGS, Page.PHOTOS)) page = Page.MENU else finish() }
             Box(Modifier.fillMaxSize().background(Pine).safeDrawingPadding().padding(horizontal = 18.dp)) {
                 when (page) {
                     Page.ENTER, Page.NEW, Page.REPEAT -> PinPad()
@@ -97,6 +114,7 @@ class SettingsActivity : ComponentActivity() {
                     Page.TOWN -> Town()
                     Page.NEWS -> NewsPages()
                     Page.SONGS -> SongFolder()
+                    Page.PHOTOS -> FamilyPhotos()
                 }
             }
         }
@@ -193,6 +211,7 @@ class SettingsActivity : ComponentActivity() {
             item { Line("Weather town", copyNote.let { weather.place }?.let { it.name + ", " + it.area } ?: "Not chosen yet, so no weather is shown") { page = Page.TOWN } }
             item { Line("News pages", copyNote.let { news.sources }.joinToString(", ") { it.name }.ifEmpty { "None yet, so the News tile is hidden" }) { page = Page.NEWS } }
             item { Line("Songs", copyNote.let { songs.folder }?.let { "${songs.name}, ${songs.list().size} on this phone" } ?: "No folder yet, so the tile is hidden") { page = Page.SONGS } }
+            item { Line("Family photos", photos.list().size.let { if (it == 0) "None yet. They become puzzles in Jigsaw and Memory Match" else "$it in Jigsaw and Memory Match" }) { pics = photos.list(); picNote = ""; page = Page.PHOTOS } }
             item { Line("Save a copy of her games", copyNote) { picking = true; runCatching { saveCopy.launch("moms-phone-games.json") }.onFailure { picking = false } } }
             item {
                 var sure by remember { mutableStateOf(false) }
@@ -305,6 +324,31 @@ class SettingsActivity : ComponentActivity() {
             item { Title("Songs"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
             item { Entry(typed, "Folder link", KeyboardType.Uri, false, { typed = it }) { get(typed) }; Line(if (on) "Use this folder instead" else "Connect") { get(typed) }; Note(note) }
             if (on) item { Line("Check for new songs") { get(null) }; Line("Stop, and take the songs off this phone") { if (!busy) { songs.stop(); on = false; note = "The Songs tile is hidden. The folder itself is not changed." } } }
+        }
+    }
+
+    @Composable
+    private fun FamilyPhotos() {
+        var sure by remember { mutableStateOf<String?>(null) }
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(vertical = 18.dp)) {
+            item { Title("Family photos"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
+            item {
+                Line("Add photos", "Choose as many as you like") { sure = null; picking = true; runCatching { choosePhotos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }.onFailure { picking = false } }
+                Note(picNote.ifEmpty { "Copies are kept inside this app, only on this phone. They are never sent anywhere, and a saved copy of her games doesn’t include them." })
+                if (pics.isNotEmpty()) Note(if (sure == null) "Tap a photo to take it out of the games." else "Tap it again to take it out. The photo in her Gallery stays.")
+            }
+            items(pics.chunked(3)) { row -> Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                for (p in row) {
+                    val pic by produceState<ImageBitmap?>(null, p.id) { value = withContext(Dispatchers.IO) { runCatching { android.graphics.BitmapFactory.decodeFile(p.small.path).asImageBitmap() }.getOrNull() } }
+                    Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(18.dp)).background(Dark).semantics { contentDescription = "Photo " + (pics.indexOf(p) + 1) }.clickable(role = Role.Button) {
+                        if (sure == p.id) { photos.remove(p.id); pics = photos.list(); sure = null; picNote = "Taken out." } else sure = p.id
+                    }, contentAlignment = Alignment.Center) {
+                        pic?.let { Image(it, null, Modifier.fillMaxSize()) }
+                        if (sure == p.id) Box(Modifier.fillMaxSize().background(Color(0xB8A01F38)), contentAlignment = Alignment.Center) { Text("Take out?", color = Color.White, fontFamily = Clear, fontWeight = FontWeight.Bold, fontSize = 19.sp) }
+                    }
+                }
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            } }
         }
     }
 }

@@ -18,7 +18,7 @@ def verses():
         if len(q)!=4 or ' '.join(q[1:]) not in tidy(K[{'psalm':'psalms'}.get(b.lower(),b.lower())][int(c)-1][int(v)-1]):wrong.append(q[0])
     ok(f'{n} verses match the King James text {wrong}',n==40 and not wrong)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);cx=b.new_context(viewport={'width':384,'height':750},device_scale_factor=2,has_touch=True,is_mobile=True)
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);cx=b.new_context(viewport={'width':384,'height':750},device_scale_factor=2,has_touch=True,is_mobile=True);cx.route('**/photos/list.js',lambda r:r.fulfill(body='',content_type='text/javascript'))  # only the app has this one
     pg=cx.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.on('console',lambda m:m.type=='error' and er.append(m.text));cd=cx.new_cdp_session(pg);J=pg.evaluate
     def tap(sel):
         q=J("s=>{const r=(typeof s==='number'?document.querySelectorAll('.card')[s]:document.querySelector(s)).getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]}",sel)

@@ -29,7 +29,7 @@ class GameActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val page = intent.getStringExtra("page") ?: return finish()
-        val content = Content(applicationContext)
+        val content = Content(applicationContext); val photos = Photos(applicationContext)
         val box = FrameLayout(this).apply { setBackgroundColor(getColor(R.color.pine)) }
         val w = WebView(this).also { web = it }
         w.setBackgroundColor(getColor(R.color.pine))
@@ -43,7 +43,7 @@ class GameActivity : Activity() {
         w.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse {
                 val path = r.url.path.orEmpty().trimStart('/')
-                val file = if (r.url.host == GAME_HOST) runCatching { content.open(path) }.getOrNull() else null
+                val file = if (r.url.host == GAME_HOST) runCatching { if (path.startsWith("photos/")) photos.open(path.removePrefix("photos/")) else content.open(path) }.getOrNull() else null
                 return if (file != null) WebResourceResponse(mimeOf(path), if (mimeOf(path).startsWith("text")) "utf-8" else null, file)
                 else WebResourceResponse("text/plain", "utf-8", 404, "Not found", emptyMap(), "".byteInputStream())
             }

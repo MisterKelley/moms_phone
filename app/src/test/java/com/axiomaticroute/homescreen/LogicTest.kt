@@ -81,4 +81,12 @@ class LogicTest {
         for (l in listOf("https://drive.google.com/drive/folders/$id?usp=sharing", "https://drive.google.com/drive/u/0/folders/$id", "https://drive.google.com/open?id=$id", "Look: https://drive.google.com/drive/mobile/folders/$id?usp=drive_link")) assertEquals(id, folderId(l))
         assertNull(folderId("https://example.com/folders/$id")); assertNull(folderId("hello"))
     }
+
+    @Test fun photosAreCutAroundFacesAndStayInside() {
+        assertEquals(Box(0f, 0f, 900f, 1200f), cropFor(900, 1200, .75f, null))
+        assertEquals(Box(1100f, 0f, 900f, 1200f), cropFor(2000, 1200, .75f, Box(1800f, 100f, 200f, 200f))) // faces at the edge
+        for (w in listOf(300, 1000, 2000)) for (h in listOf(300, 1000, 2000)) for (f in listOf(null, Box(0f, 0f, 50f, 60f), Box(w - 60f, h - 60f, 60f, 60f), Box(0f, 0f, w.toFloat(), h.toFloat())))
+            for (b in listOf(cropFor(w, h, .75f, f), cropFor(w, h, 4 / 3f, f), squareFor(w, h, f))) assertTrue("$w $h $f $b", b.x >= 0 && b.y >= 0 && b.w > 0 && b.x + b.w <= w + .01f && b.y + b.h <= h + .01f)
+        val s = squareFor(2000, 1500, Box(900f, 300f, 200f, 260f)); assertEquals(500f, s.w); assertEquals(1000f, s.x + s.w / 2)
+    }
 }

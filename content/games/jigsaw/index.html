@@ -8,7 +8,7 @@ header h1{font:800 32px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rg
 #pics{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));align-content:start;gap:16px;padding:12px 14px 24px}
 #pics button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;background:linear-gradient(#fffef9,#f8eed6);color:var(--dark);border-radius:24px;padding:8px 8px 10px;box-shadow:0 6px 0 #cfae72,0 12px 20px rgba(5,35,45,.4);font:700 20px/1.15 var(--round)}
 #pics button:active{transform:translateY(3px)}
-#pics img{display:block;width:100%;aspect-ratio:3/4;border-radius:17px;margin-bottom:7px}
+#pics img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:17px;margin-bottom:7px}
 #pics small{display:block;font:16px/1.25 "Atkinson Hyperlegible",Verdana,sans-serif}
 #back2{background:var(--pine);border-radius:25px;min-height:50px;padding:0 24px;font-weight:700;font-size:19px}
 #mid{flex:1;min-height:0;display:grid;place-items:center;padding:6px 0 0}
@@ -40,17 +40,24 @@ header h1{font:800 32px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rg
 </section>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 <script src="../shared/garden.js"></script>
+<!-- Family photos, when the app has any. They live only on the phone; anywhere else this file is simply missing. -->
+<script src="/photos/list.js"></script>
 <script>{
 /* To add a picture: a 3:4 upright image in pics/ and one line at the END here (the order also shapes the pieces of saved puzzles). The number is the scenery behind it. */
 const PICS=[['balloons','Balloon morning',0],['cottage','Lavender cottage',3],['seaside','Day at the sea',1],['teatime','Tea outside',0],['harvest','Harvest basket',2],['flowers','Flower garden',3],['rainbow','After the rain',0],['snowman','Snow day',4],['moonlight','Lantern night',5],
 ['church','Church on the hill',2],['lighthouse','The lighthouse',1],['barn','Barn and tractor',0],['train','Flower train',3],['swan','Swan lake',2],['owl','Night owl',5],['friends','Good friends',0],['quilt','Patchwork quilt',3],
 ['undersea','Under the sea',1],['butterflies','Butterfly garden',3],['pantry','Kitchen shelves',2],['fruitstand','Fruit stand',0],['christmas','Christmas morning',4],['window','Window seat',0],['nativity','Silent night',5],['ark','Noah’s ark',1]];
+const PHOTOS=(Array.isArray(window.PHOTOS)?window.PHOTOS:[]).filter(p=>p&&/^photo-[\w-]+$/.test(p.id)),WIDE=new Set(PHOTOS.filter(p=>p.wide).map(p=>p.id)),ALL=[...PHOTOS.map((p,i)=>[p.id,'Family photo',i%3]),...PICS];
 const SIZES={12:[3,4,'Easy'],24:[4,6,'Medium'],48:[6,8,'Hard']};
 /* p[picture] = {n: pieces, in: placed pieces, order: the tray}; won[picture] = most pieces finished */
 const KEY='jigsaw-1';let S={at:null,p:{},won:{},wins:0,size:12,ghost:true,sound:true};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
 let img=null,G=null,bw=0,bh=0,pw=0,ph=0,pad=0,D=1,pcs=[],pick=null,drag=null,edges=false,over=false,hintT=0,was=null;
-const src=k=>`pics/${k}.webp`;
+const src=k=>k.startsWith('photo-')?`/photos/${k}.jpg`:`pics/${k}.webp`;
+/* a wide photo lies on its side: 4 across and 3 down instead of 3 across and 4 down */
+const grid=(k,n)=>{const [c,r]=SIZES[n];return WIDE.has(k)?[r,c]:[c,r]};
+/* what shapes the pieces: the place in PICS, or for a photo its own name, so removing another photo changes nothing */
+const seed=k=>{const i=PICS.findIndex(p=>p[0]===k);return i<0?[...k].reduce((h,c)=>(h*31+c.charCodeAt(0))%9973,7)+100:i+1};
 
 /* ---------- Piece shapes: every cut is a curve shared by the two pieces beside it ---------- */
 function cuts(cols,rows,seed){let s=seed*7919+cols*31+1;const r=()=>(s=s*16807%2147483647)/2147483647;for(let i=0;i<5;i++)r();
@@ -60,28 +67,28 @@ function side(c,a,b,k,t,back){if(!k){const e=back?a:b;c.lineTo(e[0],e[1]);return
  const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),q=t/L,P=(u,v)=>[a[0]+dx*u-dy/L*v*t*k.g,a[1]+dy*u+dx/L*v*t*k.g],m=.5+k.o,K=(u,v)=>P(m+u*q,v);
  let p=[P(0,0),P(.2,0),K(-.05,-.05),K(-.1,.07),K(-.16,.13),K(-.15,.26),K(0,.26),K(.15,.26),K(.16,.13),K(.1,.07),K(.05,-.05),P(.8,0),P(1,0)];if(back)p=p.reverse();
  for(let i=1;i<13;i+=3)c.bezierCurveTo(...p[i],...p[i+1],...p[i+2])}
-function outline(c,i,x0,y0){const [cols,rows]=SIZES[G.n],x=i%cols,y=i/cols|0,t=Math.min(pw,ph),A=[x0,y0],B=[x0+pw,y0],C=[x0+pw,y0+ph],E=[x0,y0+ph],k=G.k;
+function outline(c,i,x0,y0){const [cols,rows]=G.d,x=i%cols,y=i/cols|0,t=Math.min(pw,ph),A=[x0,y0],B=[x0+pw,y0],C=[x0+pw,y0+ph],E=[x0,y0+ph],k=G.k;
  c.beginPath();c.moveTo(...A);side(c,A,B,y&&k.h[y-1][x],t);side(c,B,C,x<cols-1&&k.v[y][x],t);side(c,E,C,y<rows-1&&k.h[y][x],t,1);side(c,A,E,x&&k.v[y][x-1],t,1);c.closePath()}
 /* The top cut runs left to right with the knob on one side; the piece above walks the same curve backwards, so they always fit. */
-function stamp(c,i,x,y){const [cols]=SIZES[G.n],px=i%cols*pw,py=(i/cols|0)*ph;c.save();outline(c,i,x,y);c.save();c.clip();c.drawImage(img,x-px,y-py,bw,bh);
+function stamp(c,i,x,y){const [cols]=G.d,px=i%cols*pw,py=(i/cols|0)*ph;c.save();outline(c,i,x,y);c.save();c.clip();c.drawImage(img,x-px,y-py,bw,bh);
  c.lineWidth=5;c.strokeStyle='rgba(255,255,255,.4)';c.translate(1.5,1.5);c.stroke();c.translate(-3,-3);c.strokeStyle='rgba(0,20,30,.26)';c.lineWidth=4;c.stroke();c.restore();
  c.lineWidth=1;c.strokeStyle='rgba(20,40,50,.55)';c.stroke();c.restore()}
 
 /* ---------- Drawing ---------- */
-function build(){if(!img||!S.at)return;const [cols,rows]=SIZES[G.n],m=$('mid');bw=Math.floor(Math.min(m.clientWidth-34,(m.clientHeight-24)*.75));if(bw<60)return;bh=Math.round(bw*4/3);pw=bw/cols;ph=bh/rows;pad=Math.ceil(Math.min(pw,ph)*.28)+2;D=Math.min(devicePixelRatio||1,3);
+function build(){if(!img||!S.at)return;const [cols,rows]=G.d,m=$('mid');bw=Math.floor(Math.min(m.clientWidth-34,(m.clientHeight-24)*(WIDE.has(S.at)?4/3:.75)));if(bw<60)return;bh=Math.round(WIDE.has(S.at)?bw*.75:bw*4/3);pw=bw/cols;ph=bh/rows;pad=Math.ceil(Math.min(pw,ph)*.28)+2;D=Math.min(devicePixelRatio||1,3);
  $('board').style.width=bw+'px';$('board').style.height=bh+'px';const d=$('done');d.width=bw*D;d.height=bh*D;const c=d.getContext('2d');c.scale(D,D);
  const st=S.p[S.at];st.in.forEach(i=>stamp(c,i,i%cols*pw,(i/cols|0)*ph));
  pcs=[];for(const i of st.order){const e=document.createElement('canvas'),w=pw+pad*2,h=ph+pad*2;e.width=w*D;e.height=h*D;const q=e.getContext('2d');q.scale(D,D);stamp(q,i,pad,pad);e.dataset.i=i;const z=Math.min(1,104/h,118/w);e.style.width=w*z+'px';e.style.height=h*z+'px';pcs[i]=e}
  tray()}
-const isEdge=i=>{const [c,r]=SIZES[G.n],x=i%c,y=i/c|0;return!x||!y||x===c-1||y===r-1};
+const isEdge=i=>{const [c,r]=G.d,x=i%c,y=i/c|0;return!x||!y||x===c-1||y===r-1};
 function tray(){const o=S.p[S.at].order,left=o.filter(isEdge);if(!left.length)edges=false;const at=$('tray').scrollLeft;$('tray').replaceChildren(...(edges?left:o).map(i=>pcs[i]));$('tray').scrollLeft=at;
  pcs.forEach(e=>e&&e.classList.toggle('pick',+e.dataset.i===pick));$('edge').setAttribute('aria-pressed',edges);$('edge').disabled=!left.length||left.length===o.length}
 const need=()=>{const st=S.p[S.at];$('ghost').classList.toggle('off',!S.ghost);return st.order.length};
-function spot(i){const [c]=SIZES[G.n],s=$('spot').style;s.left=i%c*pw+'px';s.top=(i/c|0)*ph+'px';s.width=pw+'px';s.height=ph+'px';$('spot').hidden=false}
+function spot(i){const [c]=G.d,s=$('spot').style;s.left=i%c*pw+'px';s.top=(i/c|0)*ph+'px';s.width=pw+'px';s.height=ph+'px';$('spot').hidden=false}
 const calmDown=()=>{clearTimeout(hintT);$('spot').hidden=true};
 
 /* ---------- Play ---------- */
-function place(i){const st=S.p[S.at],[c]=SIZES[G.n];st.order=st.order.filter(x=>x!==i);st.in.push(i);pick=null;calmDown();const q=$('done').getContext('2d');stamp(q,i,i%c*pw,(i/c|0)*ph);save();tray();
+function place(i){const st=S.p[S.at],[c]=G.d;st.order=st.order.filter(x=>x!==i);st.in.push(i);pick=null;calmDown();const q=$('done').getContext('2d');stamp(q,i,i%c*pw,(i/c|0)*ph);save();tray();
  const b=$('board').getBoundingClientRect();burst(b.left+(i%c+.5)*pw,b.top+((i/c|0)+.5)*ph,7,60);tone(523,784);const n=st.order.length;say(n?n===1?'One piece left!':n+' pieces left':'');if(!n)win()}
 function choosePiece(i){pick=pick===i?null:i;calmDown();tray();if(pick!==null){tone(392);say('Now tap where it goes, or drag it there.')}else say('')}
 $('tray').onpointerdown=e=>{const t=e.target.closest('canvas');if(!t||over||drag||!e.isPrimary)return;drag={i:+t.dataset.i,x:e.clientX,y:e.clientY,on:false,id:e.pointerId,mouse:e.pointerType==='mouse'}};
@@ -91,42 +98,42 @@ const mid=(e,d)=>[e.clientX,e.clientY-(d.mouse?0:Math.min(46,ph*.55))];
 addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;if(!d.on){if(Math.hypot(dx,dy)<9)return;if(!d.mouse&&Math.abs(dx)>Math.abs(dy)*1.6)return;lift(e,d)}
  const [x,y]=mid(e,d);d.a.style.transform=`translate(${x-pw/2-pad}px,${y-ph/2-pad}px)`});
 function end(e){const d=drag;if(!d||e.pointerId!==d.id)return;drag=null;if(!d.on){if(e.type==='pointerup'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<9)choosePiece(d.i);return}
- const [x,y]=mid(e,d),b=$('board').getBoundingClientRect(),[c]=SIZES[G.n],tx=b.left+(d.i%c+.5)*pw,ty=b.top+((d.i/c|0)+.5)*ph,near=Math.max(Math.min(pw,ph)*.5,30);
+ const [x,y]=mid(e,d),b=$('board').getBoundingClientRect(),[c]=G.d,tx=b.left+(d.i%c+.5)*pw,ty=b.top+((d.i/c|0)+.5)*ph,near=Math.max(Math.min(pw,ph)*.5,30);
  const s=pcs[d.i],ok=e.type==='pointerup'&&Math.hypot(x-tx,y-ty)<near,on=x>b.left&&x<b.right&&y>b.top&&y<b.bottom;const r=s.getBoundingClientRect(),z=ok?1:r.width/(pw+pad*2);
  const to=ok?`translate(${tx-pw/2-pad}px,${ty-ph/2-pad}px)`:`translate(${r.left}px,${r.top}px) scale(${z})`;d.a.style.transformOrigin='0 0';let ended=false;
- const fin=()=>{if(ended)return;ended=true;d.a.remove();s.classList.remove('gone')};if(ok)place(d.i);else if(on){tone(294);say('Not quite there. Try another spot.')}
+ const fin=()=>{if(ended)return;ended=true;d.a.remove();s.classList.remove('gone')};if(ok)place(d.i);else if(e.type==='pointercancel')say('Slide the piece straight up first.');else if(on){tone(294);say('Not quite there. Try another spot.')}
  if(calm)return fin();d.a.animate([{transform:d.a.style.transform},{transform:to}],{duration:ok?110:260,easing:'ease-out',fill:'forwards'}).onfinish=fin;setTimeout(fin,400)}
 addEventListener('pointerup',end);addEventListener('pointercancel',end);
-$('board').onclick=e=>{if(over)return;if(pick===null)return say('Tap a piece below first.');const b=$('board').getBoundingClientRect(),[c]=SIZES[G.n],x=(e.clientX-b.left)/pw-pick%c-.5,y=(e.clientY-b.top)/ph-(pick/c|0)-.5;
+$('board').onclick=e=>{if(over)return;if(pick===null)return say('Tap a piece below first.');const b=$('board').getBoundingClientRect(),[c]=G.d,x=(e.clientX-b.left)/pw-pick%c-.5,y=(e.clientY-b.top)/ph-(pick/c|0)-.5;
  if(Math.abs(x)<.62&&Math.abs(y)<.62)place(pick);else{tone(294);say('Not quite there. Try another spot.')}};
-function hint(){const o=S.p[S.at].order;if(over||!o.length)return;const st=S.p[S.at],[c]=SIZES[G.n];
+function hint(){const o=S.p[S.at].order;if(over||!o.length)return;const st=S.p[S.at],[c]=G.d;
  /* the piece she picked, or one that joins what is already done */
  const has=i=>st.in.includes(i),next=i=>(i%c&&has(i-1))+((i+1)%c&&has(i+1)?1:0)+has(i-c)+has(i+c);const shown=edges?o.filter(isEdge):o;
  const i=pick??shown.slice().sort((a,b)=>next(b)+isEdge(b)*.5-next(a)-isEdge(a)*.5)[0];pick=i;tray();pcs[i].scrollIntoView({inline:'center',block:'nearest',behavior:calm?'auto':'smooth'});spot(i);say('This piece goes in the glowing spot.')}
 function look(){if(over)return;const f=$('full');f.classList.add('on');say('This is the finished picture.');clearTimeout(look.t);look.t=setTimeout(()=>{if(!over){f.classList.remove('on');say('')}},2600)}
 function win(){over=true;$('full').classList.add('on');S.won[S.at]=Math.max(S.won[S.at]||0,G.n);const p=S.wins%3,ve=VERSES[(Math.floor(S.wins/3)+5)%VERSES.length];S.wins++;delete S.p[S.at];was=S.at;S.at=null;save();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.3,16,190);
- const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' '),i=PICS.findIndex(q=>q[0]===was),nx=[...PICS.slice(i+1),...PICS.slice(0,i)].find(q=>!S.won[q[0]])||PICS[(i+1)%PICS.length];
+ const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' '),i=ALL.findIndex(q=>q[0]===was),nx=[...ALL.slice(i+1),...ALL.slice(0,i)].find(q=>!S.won[q[0]])||ALL[(i+1)%ALL.length];
  /* a moment to enjoy the finished picture first */
  setTimeout(()=>sheet(`<h2>Beautiful!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV':'Finish '+(2-p)+' more '+(p===1?'puzzle':'puzzles')+' to complete the verse.'}</p>`,[['Next picture',()=>open(nx[0],G.n)],['Choose a picture',menu],['Home',goHome]]),calm?300:2200)}
 
 /* ---------- Choosing ---------- */
-function open(k,n){const i=PICS.findIndex(p=>p[0]===k),[c,r]=SIZES[n];if(S.p[k]?.n!==n){const o=Array.from({length:n},(_,j)=>j);for(let j=n;j>1;){const q=Math.floor(Math.random()*j--);[o[j],o[q]]=[o[q],o[j]]}S.p[k]={n,in:[],order:o}}
- S.at=k;S.size=n;save();G={n,k:cuts(c,r,i+1)};over=false;pick=null;edges=false;calmDown();$('choose').hidden=true;$('game').hidden=false;paint(PICS[i][2]);$('full').classList.remove('on');img=null;$('tray').replaceChildren();$('done').width=1;$('tray').scrollLeft=0;
+function open(k,n){const i=ALL.findIndex(p=>p[0]===k),[c,r]=grid(k,n);if(S.p[k]?.n!==n){const o=Array.from({length:n},(_,j)=>j);for(let j=n;j>1;){const q=Math.floor(Math.random()*j--);[o[j],o[q]]=[o[q],o[j]]}S.p[k]={n,in:[],order:o}}
+ S.at=k;S.size=n;save();G={n,d:[c,r],k:cuts(c,r,seed(k))};over=false;pick=null;edges=false;calmDown();$('choose').hidden=true;$('game').hidden=false;paint(ALL[i][2]);$('full').classList.remove('on');img=null;$('tray').replaceChildren();$('done').width=1;$('tray').scrollLeft=0;
  const m=new Image();m.onload=()=>{if(S.at!==k)return;img=m;$('ghost').src=$('full').src=m.src;need();build();say(S.p[k].in.length?S.p[k].order.length+' pieces left':'Drag a piece up to where it goes.')};m.src=src(k)}
 function menu(){const last=S.at||was;S.at=null;save();$('game').hidden=true;$('choose').hidden=false;paint(0);
- $('pics').innerHTML=PICS.map(([k,t])=>{const p=S.p[k];return`<button data-k="${k}"><img loading="lazy" src="${src(k)}" alt="">${t}<small>${p&&p.in.length?`${p.in.length} of ${p.n} in place`:S.won[k]?'Finished: '+S.won[k]+' pieces':'New'}</small></button>`}).join('');
+ $('pics').innerHTML=ALL.map(([k,t])=>{const p=S.p[k];return`<button data-k="${k}"><img loading="lazy" src="${src(k)}" alt="">${t}<small>${p&&p.in.length?`${p.in.length} of ${p.n} in place`:S.won[k]?'Finished: '+S.won[k]+' pieces':'New'}</small></button>`}).join('');
  $('pics').querySelectorAll('button').forEach(b=>b.onclick=()=>ask(b.dataset.k));
  /* come back to the picture she was just doing, not to the top of the list */
  if(last)$('pics').querySelector(`[data-k="${last}"]`).scrollIntoView({block:'center'})}
-function ask(k){const p=S.p[k],t=PICS.find(q=>q[0]===k)[1],go=n=>()=>open(k,n),sz=Object.entries(SIZES).map(([n,q])=>[`${n} pieces`,go(+n)]);
+function ask(k){const p=S.p[k],t=ALL.find(q=>q[0]===k)[1],go=n=>()=>open(k,n),sz=Object.entries(SIZES).map(([n,q])=>[`${n} pieces`,go(+n)]);
  if(p&&p.in.length)return sheet(`<h2>${t}</h2><p>${p.in.length} of ${p.n} pieces are in place.</p>`,[['Carry on',go(p.n)],['Start it again',()=>{delete S.p[k];save();ask(k)}],['Back',()=>{}]]);
  sheet(`<h2>${t}</h2><p>How many pieces?</p>`+toggle('sG','Faint picture','Shows where pieces go',S.ghost)+toggle('sS','Sounds','Soft taps and chimes',S.sound),[...sz,['Back',()=>{}]]);
  $('sG').onclick=()=>{S.ghost=!S.ghost;save();ask(k)};$('sS').onclick=()=>{S.sound=!S.sound;save();ask(k)}}
 $('look').onclick=look;$('hint').onclick=hint;$('edge').onclick=()=>{if(over)return;edges=!edges;pick=null;calmDown();tray();$('tray').scrollLeft=0;say(edges?'Showing only the edge pieces.':'Showing all the pieces.')};
 $('title').onclick=()=>{if(!over)menu()};$('back').onclick=$('back2').onclick=()=>{save();goHome()};
 
-try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.p){for(const k in o.p){const p=o.p[k],a=[...p.in,...p.order];if(!PICS.some(q=>q[0]===k)||!SIZES[p.n]||a.length!==p.n||new Set(a).size!==p.n||!p.order.length)delete o.p[k]}if(!o.p[o.at])o.at=null;S=Object.assign(S,o)}}catch(e){}
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.p){for(const k in o.p){const p=o.p[k],a=[...p.in,...p.order];if(!ALL.some(q=>q[0]===k)||!SIZES[p.n]||a.length!==p.n||new Set(a).size!==p.n||!p.order.length)delete o.p[k]}if(!o.p[o.at])o.at=null;S=Object.assign(S,o)}}catch(e){}
 if(S.at)open(S.at,S.p[S.at].n);else menu();
-const ro=new ResizeObserver(()=>{if(drag)return;const k=S.at&&PICS.find(p=>p[0]===S.at);if(!over)paint(k?k[2]:0);if(k)build()});ro.observe($('mid'));ro.observe(document.body);
-window.GAME={get S(){return S},rect:i=>{const b=$('board').getBoundingClientRect(),c=SIZES[G.n][0];return[b.left+(i%c+.5)*pw,b.top+((i/c|0)+.5)*ph]},get ph(){return ph}};
+const ro=new ResizeObserver(()=>{if(drag)return;const k=S.at&&ALL.find(p=>p[0]===S.at);if(!over)paint(k?k[2]:0);if(k)build()});ro.observe($('mid'));ro.observe(document.body);
+window.GAME={get S(){return S},rect:i=>{const b=$('board').getBoundingClientRect(),c=G.d[0];return[b.left+(i%c+.5)*pw,b.top+((i/c|0)+.5)*ph]},get ph(){return ph}};
 }</script></body></html>

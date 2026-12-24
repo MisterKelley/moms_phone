@@ -11,7 +11,7 @@
 .back{background:var(--tile) center/26px 26px,linear-gradient(150deg,var(--a),var(--b));box-shadow:inset 0 0 0 4px #fffdf4,inset 0 0 0 5.5px rgba(10,40,45,.35),0 4px 0 #cfae72,0 8px 12px rgba(5,35,45,.4);display:grid;place-items:center}
 .back svg{width:46%;max-height:52%;background:#fffdf4;border-radius:50%;aspect-ratio:1;padding:4%;box-shadow:0 0 0 2px rgba(10,40,45,.25)}
 .pic{transform:rotateY(180deg);background:linear-gradient(155deg,#fffffb 45%,#f8ecd0);box-shadow:inset 0 0 0 2px #e9c987,0 4px 0 #cfae72,0 8px 12px rgba(5,35,45,.4);overflow:hidden}
-.pic svg,.pic img{position:absolute;inset:4%;width:92%;height:92%;object-fit:cover}
+.pic svg,.pic img{position:absolute;inset:4%;width:92%;height:92%;object-fit:cover}.pic img{border-radius:9%}
 .card.open .pic{box-shadow:inset 0 0 0 4px #ff7a59,0 4px 0 #b23f22,0 8px 12px rgba(5,35,45,.4)}
 .card.got .pic{background:linear-gradient(155deg,#e9f7dc,#cfeac6);box-shadow:inset 0 0 0 3px #2c8a4f,0 2px 0 #2c8a4f}
 .card.got .pic::after{content:"";position:absolute;right:3px;top:3px;width:var(--t);height:var(--t);border-radius:50%;background:#1c7d4c url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 12.500l4 4 7-8"/></svg>');box-shadow:0 0 0 2px #fffdf4}
@@ -27,11 +27,12 @@
 <div id="tools"><button id="peek"><svg viewBox="0 0 32 32"><path d="M3 16C8 8 12 6.500 16 6.500S24 8 29 16c-5 8-9 9.500-13 9.500S8 24 3 16z"/><circle cx="16" cy="16" r="4.500"/></svg>Peek</button></div>
 </section>
 <div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
-<script src="../shared/garden.js"></script><script src="pictures.js"></script><script src="levels.js"></script>
+<script src="../shared/garden.js"></script><!-- Family photos, when the app has any. They live only on the phone; anywhere else this file is simply missing. -->
+<script src="/photos/list.js"></script><script src="pictures.js"></script><script src="levels.js"></script>
 <script>{
 $('defs').innerHTML=HUEDEFS+Object.entries(PICS).map(([k,[,s]])=>`<symbol id="p-${k}" viewBox="-9 -7 118 124">${s}</symbol>`).join('');
-/* The one place a card's front is drawn. To add photos later, let `known` accept their names and return an <img> here. */
-const known=p=>typeof p==='string'&&Object.hasOwn(PICS,p),face=p=>`<svg aria-hidden="true"><use href="#p-${p}"/></svg>`,nameOf=p=>PICS[p][0];
+/* The one place a card's front is drawn: a family photo or one of our pictures. */
+const photo=p=>FAMILY.includes(p),known=p=>typeof p==='string'&&(photo(p)||Object.hasOwn(PICS,p)),face=p=>photo(p)?`<img src="/photos/${p}-face.jpg" alt="">`:`<svg aria-hidden="true"><use href="#p-${p}"/></svg>`,nameOf=p=>photo(p)?'Family photo':PICS[p][0];
 const inner=p=>/^(Bible|Noah)/.test(nameOf(p))?nameOf(p):nameOf(p).toLowerCase();
 /* Eight card backs: two colors, a small repeated pattern and an emblem */
 const BACKS=[['#2f9e8a','#0f5a52','<circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/>','sunflower'],['#ff9a7a','#d2472a','<path d="M0 0h12v24H0zM0 0h24v12H0z" opacity=".6"/>','heart'],['#5a9fe8','#1d4f9e','<path d="M6 1l1.500 3.500L11 6 7.500 7.500 6 11 4.500 7.500 1 6l3.500-1.500zM18 13l1.500 3.500L23 18l-3.500 1.500L18 23l-1.500-3.500L13 18l3.500-1.500z"/>','moon'],['#b48be6','#5f35a0','<path d="M12 0L24 12 12 24 0 12zM12 4L4 12l8 8 8-8z" fill-rule="evenodd"/>','butterfly'],
@@ -60,7 +61,7 @@ function tap(i){const g=S.g;if(won)return;if(look)endLook();
  if(g.u.includes(i))return;                       /* the same card again: leave it up */
  if(differ())hide();
  g.u.push(i);const a=g.p[g.u[0]],p=g.p[i];
- if(p!==a){say(`${nameOf(a)} and ${inner(p)}.`);tone(392);wait=setTimeout(()=>{hide();say('')},HOLD)}
+ if(p!==a){say(photo(a)&&photo(p)?'Two different photos.':`${nameOf(a)} and ${inner(p)}.`);tone(392);wait=setTimeout(()=>{hide();say('')},HOLD)}
  else if(g.u.length<g.k){say(g.u.length>1?`${nameOf(p)}. One more to find.`:nameOf(p)+'.');tone(...(g.u.length>1?[440,554]:[392]))}
  else{g.f.push(...g.u);const now=g.u;g.u=[];tone(523,659,784);say(nameOf(p)+(g.k>2?'. All three!':'. A pair!'));
   now.forEach(c=>{const e=cards[c],r=e.getBoundingClientRect();e.classList.add('hop');setTimeout(()=>e.classList.remove('hop'),600);burst(r.left+r.width/2,r.top+r.height/2,7,70)});

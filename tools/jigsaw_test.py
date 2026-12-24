@@ -10,7 +10,7 @@ OLD='{"at":"flowers","p":{"teatime":{"n":48,"in":[2,1,0,3,4,5,11,10,9,8,7,6,17,1
 random.seed(N)
 def ok(n,c):print('PASS' if c else 'FAIL',n)
 with sync_playwright() as p:
-    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);cx=b.new_context(viewport={'width':384,'height':750},device_scale_factor=2,has_touch=True,is_mobile=True)
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);cx=b.new_context(viewport={'width':384,'height':750},device_scale_factor=2,has_touch=True,is_mobile=True);cx.route('**/photos/list.js',lambda r:r.fulfill(body='',content_type='text/javascript'))  # only the app has this one
     pg=cx.new_page();er=[];pg.on('pageerror',lambda e:er.append(str(e)));pg.on('console',lambda m:m.type=='error' and er.append(m.text));cd=cx.new_cdp_session(pg)
     def touch(t,x=0,y=0):cd.send('Input.dispatchTouchEvent',{'type':t,'touchPoints':[] if t=='touchEnd' else [{'x':x,'y':y}]})
     def drag(a,c,steps=5):
