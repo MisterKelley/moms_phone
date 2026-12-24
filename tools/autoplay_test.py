@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 # Plays 13 boards of each game at phone size. Needs: pip install playwright, and Google Chrome.
-U=(Path(__file__).parent/'index.html').as_uri()
+U=(Path(__file__).resolve().parents[1]/'content/games/garden-tiles/index.html').as_uri()
 OUT=Path(__file__).parent/'shots';OUT.mkdir(exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome')

@@ -1,0 +1,13 @@
+{
+  "tiles": [
+    { "type": "app",  "label": "Logos Bible", "package": "com.logos.androidlogos", "wide": true },
+    { "type": "game", "label": "Mahjong",     "page": "games/garden-tiles/index.html#mahjong",    "icon": "icons/mahjong.png" },
+    { "type": "game", "label": "Tile Match",  "page": "games/garden-tiles/index.html#tile-match", "icon": "icons/tile-match.png" },
+    { "type": "phone",    "label": "Phone" },
+    { "type": "messages", "label": "Messages" },
+    { "type": "app",  "label": "Spotify", "package": "com.spotify.music" },
+    { "type": "app",  "label": "YouTube", "package": "com.google.android.youtube" },
+    { "type": "app",  "label": "Suno",    "package": "com.suno.android" },
+    { "type": "camera", "label": "Camera" }
+  ]
+}
