@@ -1,8 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Used to fetch new tiles and games, the weather and the news -->
+    <!-- Used to fetch new tiles and games, the weather, the news and songs -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Lets songs keep playing with the screen off -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- See which apps can be opened, so missing ones are not shown -->
     <queries>
@@ -50,6 +55,10 @@
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
             android:exported="false"
             android:screenOrientation="portrait" />
+        <activity android:name=".SongsActivity" android:exported="false" android:launchMode="singleTop" android:screenOrientation="portrait" />
+        <service android:name=".SongService" android:exported="false" android:foregroundServiceType="mediaPlayback">
+            <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
+        </service>
         <activity
             android:name=".SettingsActivity"
             android:excludeFromRecents="true"

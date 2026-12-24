@@ -1,5 +1,5 @@
 {
- "version": 7,
+ "version": 8,
  "files": {
   "games/bible-quiz/index.html": "4d0d338dd4f5a34e233dcceb5efe73893cd4416374e38aeb8980fa3b35f59936",
   "games/bible-quiz/questions.js": "1389f3bfcd20975d4b4fa1281b733c4e3f310f65b81d4081b26b9ce9081b2c12",
@@ -12,11 +12,11 @@
   "games/flower-sort/levels.js": "6f25bf1b7727299e8b0d996154f11f2a49f81131423f57d18454c77d8ab798e1",
   "games/fruit-basket/engine.js": "a82472e617f9ad80bc7ca23dea0549edeccf3615f82e34c7075a393ba8f37360",
   "games/fruit-basket/index.html": "6cb40a9a9e69cd600d447710032ed172ac192b79446e89ccd18d2f80a1addbd9",
-  "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/fonts/atkinson-hyperlegible-latin-400-normal.woff2": "d64ba838ef5472bba248620ec4fd8b5aa7cf0db2908e0bb230600caf279ba7bc",
   "games/garden-tiles/fonts/atkinson-hyperlegible-latin-700-normal.woff2": "140e2bd25a7315c8a062508391426b0d8c3297400c947b8d847be28f73a199f0",
   "games/garden-tiles/fonts/baloo-2-latin-700-normal.woff2": "8e7ffc9b993aa8caa89bcab81e103c9eb2da4e3e042f37b7a5115d0ddbff12c0",
   "games/garden-tiles/fonts/baloo-2-latin-800-normal.woff2": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7",
+  "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/index.html": "6e76127b2f8c918bcbf0c3184da029571d6640fc43f7c718d0f8571da520bc42",
   "games/index.html": "852240541db8db0a0ad9eb7177710207b52546456979af8fdadcbce94817d091",
   "games/jigsaw/index.html": "34f3c943def857cd208b061cfeca53c067d78b80c88016e904f29761e20c2b0d",
@@ -79,11 +79,12 @@
   "icons/news.png": "b5301ca2c0469c03b08c5546cdcd1b1ff1b3d6099abfc331729ec8ba09353500",
   "icons/quilt-blocks.png": "1b38f9d7f5f8dc94ac7fe0ac1f394ce43cc126268af334828005b82e97121340",
   "icons/solitaire.png": "d7dbac5961bc8305da7e2d33a69c69e105263435535351d25e3bf4f2ffa37d19",
+  "icons/songs.png": "5407531617bc5f8a8f3da449e78118369643a9fea4a0c448a1c0071247e5ba5e",
   "icons/sudoku.png": "bc0f0f5eb2e8f879b443d1edfb2e79e2f9d0306ed03bb3122644d51238ff1700",
   "icons/tile-match.png": "ff6ca667f9521d103d65992fb5660df15600640340ccafe735582fcd4704e1da",
   "icons/tripeaks.png": "61312abdc214b34814aafd1d4b50c35cd3b9759b9fb7893657b532c4495b196f",
   "icons/verse-tiles.png": "c3491bf6add280d6b8e3c8999d7b504b30d8378a064f090091941afd688e98f9",
   "icons/word-search.png": "60797fb2cfe41634991479f940f2c4c2072e0e5eccc371492c09ba69f888a300",
-  "layout.json": "a4654eb2f9621ac1ea3c994552c52d29486781c0a4d2f44bf52c9b6dc80c3a83"
+  "layout.json": "9acbd700766b0fce8f972a9404b31b50b916d318bb0c237de735a42aeb014999"
  }
 }

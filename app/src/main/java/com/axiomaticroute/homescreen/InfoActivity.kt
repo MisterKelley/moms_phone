@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -27,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -42,7 +45,7 @@ import java.util.Locale
 private val Ivory = Color(0xFFFFFDF4)
 
 @Composable
-private fun Words(s: String, size: TextUnit = 18.sp, bold: Boolean = false, color: Color = Dark, modifier: Modifier = Modifier) =
+fun Words(s: String, size: TextUnit = 18.sp, bold: Boolean = false, color: Color = Dark, modifier: Modifier = Modifier) =
     Text(s, modifier, color = color, fontFamily = Clear, fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal, fontSize = size, lineHeight = size * 1.28f)
 
 @Composable
@@ -62,7 +65,7 @@ abstract class InfoActivity : ComponentActivity() {
     @Composable
     protected fun Top(title: String, back: String = "Home", onBack: () -> Unit = { finish() }) = Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
         Key(Modifier.size(118.dp, 60.dp), onBack) { Text(back, color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp) }
-        Text(title, color = Color.White, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp, maxLines = 1, modifier = Modifier.padding(start = 12.dp))
+        BasicText(title, Modifier.padding(start = 12.dp), maxLines = 1, style = TextStyle(color = Color.White, fontFamily = Round, fontWeight = FontWeight.ExtraBold), autoSize = TextAutoSize.StepBased(17.sp, 28.sp, 1.sp))
     }
 }
 

@@ -9,6 +9,7 @@
     { "type": "app",  "label": "YouTube", "package": "com.google.android.youtube" },
     { "type": "app",  "label": "Spotify", "package": "com.spotify.music" },
     { "type": "app",  "label": "Suno",    "package": "com.suno.android" },
+    { "type": "songs", "label": "My Songs", "icon": "icons/songs.png", "replaces": "Suno" },
     { "type": "news", "label": "News", "icon": "icons/news.png" }
   ]
 }

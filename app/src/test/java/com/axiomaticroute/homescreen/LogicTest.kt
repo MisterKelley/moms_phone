@@ -10,7 +10,7 @@ class LogicTest {
     @Test fun shippedLayoutPutsLogosFirstAndWide() {
         val t = parseLayout(File(content, "layout.json").readText())
         assertEquals("com.logos.androidlogos", t[0].pkg); assertTrue(t[0].wide)
-        assertEquals(listOf(1, 1, 2, 2, 2, 2), rows(t).map { it.size })
+        assertEquals(listOf(1, 1, 2, 2, 2, 2, 1), rows(t).map { it.size })
     }
     @Test fun shippedManifestMatchesFiles() {
         val m = parseManifest(File(content, "manifest.json").readText())
@@ -65,7 +65,20 @@ class LogicTest {
         assertEquals(listOf("s4", "s3", "s2", "s6", "s5", "s1"), mix(s, 10_000L, s.take(4)).map { it.title })
     }
     @Test fun savedCopyComesBackTheSame() {
-        val s = Saved(mapOf("solitaire-1" to "{\"n\":3,\"q\":\"it’s\"}"), Place("Town", "Area", 1.5, -2.25).json(), listOf(Source("N", "https://e.com/f")))
+        val s = Saved(mapOf("solitaire-1" to "{\"n\":3,\"q\":\"it’s\"}"), Place("Town", "Area", 1.5, -2.25).json(), listOf(Source("N", "https://e.com/f")), "abc")
         assertEquals(s, Saved.of(s.json())); assertEquals(Place("Town", "Area", 1.5, -2.25), Place.of(s.town)); assertTrue(runCatching { Saved.of("{}") }.isFailure)
+    }
+
+    private fun entry(id: String, name: String, type: String, kind: String = "file/d") = """<div class="flip-entry" id="entry-$id" tabindex="0"><a href="https://drive.google.com/$kind/$id/view?usp=drive_web"><img src="https://x/type/$type"/><div class="flip-entry-title">$name</div></a></div>"""
+    @Test fun songFolderIsRead() {
+        val a = "a".repeat(33); val b = "b".repeat(33); val c = "c".repeat(33); val d = "d".repeat(33)
+        val (n, f) = parseFolder("<html><title>Mom&#39;s songs</title><div class=\"flip-entries\">" + entry(a, "He_Lives &amp; more (1).mp3", "audio/mpeg") + entry(b, "photo.jpg", "image/jpeg") + entry(c, "Old", "x", "drive/folders") + entry(d, "Tune.WAV", "other") + "</div>")
+        assertEquals("Mom's songs", n); assertEquals(listOf(a, d), f.map { it.id }); assertEquals(listOf("He Lives & more", "Tune"), f.map { songTitle(it.name) })
+        assertTrue(runCatching { parseFolder("<html>Sign in</html>") }.isFailure)
+    }
+    @Test fun folderLinksAreUnderstood() {
+        val id = "1IVSMG6w2IGKrkMjchSRcoCfUnXmP9xta"
+        for (l in listOf("https://drive.google.com/drive/folders/$id?usp=sharing", "https://drive.google.com/drive/u/0/folders/$id", "https://drive.google.com/open?id=$id", "Look: https://drive.google.com/drive/mobile/folders/$id?usp=drive_link")) assertEquals(id, folderId(l))
+        assertNull(folderId("https://example.com/folders/$id")); assertNull(folderId("hello"))
     }
 }

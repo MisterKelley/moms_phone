@@ -15,8 +15,8 @@ import org.json.JSONTokener
 import kotlin.coroutines.resume
 
 /** Her place in every game, plus the chosen town and news pages, as one file that can be moved to another phone or a newly installed app. */
-data class Saved(val games: Map<String, String>, val town: String?, val news: List<Source>) {
-    fun json(): String = JSONObject().put("app", "moms-phone").put("games", JSONObject(games)).put("town", town ?: JSONObject.NULL)
+data class Saved(val games: Map<String, String>, val town: String?, val news: List<Source>, val songs: String? = null) {
+    fun json(): String = JSONObject().put("app", "moms-phone").put("games", JSONObject(games)).put("town", town ?: JSONObject.NULL).put("songs", songs ?: JSONObject.NULL)
         .put("news", org.json.JSONArray(news.map { JSONObject().put("name", it.name).put("url", it.url) })).toString()
 
     companion object {
@@ -24,7 +24,7 @@ data class Saved(val games: Map<String, String>, val town: String?, val news: Li
             val o = JSONObject(s); require(o.optString("app") == "moms-phone") { "another kind of file" }
             val g = o.getJSONObject("games"); val n = o.optJSONArray("news")
             return Saved(g.keys().asSequence().associateWith { g.getString(it) }, if (o.isNull("town")) null else o.optString("town"),
-                n?.let { (0 until it.length()).map { i -> it.getJSONObject(i) }.map { e -> Source(e.getString("name"), e.getString("url")) } }.orEmpty().filter { it.url.startsWith("https://") })
+                n?.let { (0 until it.length()).map { i -> it.getJSONObject(i) }.map { e -> Source(e.getString("name"), e.getString("url")) } }.orEmpty().filter { it.url.startsWith("https://") }, if (o.isNull("songs")) null else o.optString("songs"))
         }
     }
 }

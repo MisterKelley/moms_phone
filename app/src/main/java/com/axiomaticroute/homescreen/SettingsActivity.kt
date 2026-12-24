@@ -45,7 +45,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private enum class Page { ENTER, NEW, REPEAT, MENU, APPS, TOWN, NEWS }
+private enum class Page { ENTER, NEW, REPEAT, MENU, APPS, TOWN, NEWS, SONGS }
 
 /** For family. Everything here sits behind a PIN, and leaving the screen locks it again. */
 class SettingsActivity : ComponentActivity() {
@@ -56,13 +56,14 @@ class SettingsActivity : ComponentActivity() {
     private var missing by mutableStateOf<List<Tile>>(emptyList())
     private val weather by lazy { Weather(applicationContext) }
     private val news by lazy { News(applicationContext) }
+    private val songs by lazy { Songs(applicationContext) }
     private var copyNote by mutableStateOf("Everything she has finished, in one file")
     private var picking = false // choosing a file leaves this screen for a moment, which should not lock it
     private val saveCopy = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         picking = false
         if (uri != null) lifecycleScope.launch {
             copyNote = runCatching {
-                val s = Saved(readGames(this@SettingsActivity), weather.place?.json(), news.sources)
+                val s = Saved(readGames(this@SettingsActivity), weather.place?.json(), news.sources, songs.folder)
                 withContext(Dispatchers.IO) { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(s.json().toByteArray()) } }
                 "Saved a copy of everything she has finished"
             }.getOrDefault("That didn’t work. Nothing was changed.")
@@ -75,6 +76,7 @@ class SettingsActivity : ComponentActivity() {
                 val s = Saved.of(withContext(Dispatchers.IO) { contentResolver.openInputStream(uri)!!.use { it.readBytes() } }.decodeToString())
                 writeGames(this@SettingsActivity, s.games)
                 Place.of(s.town)?.let { weather.place = it }; if (s.news.isNotEmpty()) news.sources = s.news
+                s.songs?.let { songs.remember(it) }
                 "Brought back everything in that copy"
             }.getOrDefault("That file can’t be used. Nothing was changed.")
         }
@@ -86,7 +88,7 @@ class SettingsActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         page = if (pin.isSet) Page.ENTER else Page.NEW
         setContent {
-            BackHandler { if (page in listOf(Page.APPS, Page.TOWN, Page.NEWS)) page = Page.MENU else finish() }
+            BackHandler { if (page in listOf(Page.APPS, Page.TOWN, Page.NEWS, Page.SONGS)) page = Page.MENU else finish() }
             Box(Modifier.fillMaxSize().background(Pine).safeDrawingPadding().padding(horizontal = 18.dp)) {
                 when (page) {
                     Page.ENTER, Page.NEW, Page.REPEAT -> PinPad()
@@ -94,6 +96,7 @@ class SettingsActivity : ComponentActivity() {
                     Page.APPS -> Apps()
                     Page.TOWN -> Town()
                     Page.NEWS -> NewsPages()
+                    Page.SONGS -> SongFolder()
                 }
             }
         }
@@ -189,6 +192,7 @@ class SettingsActivity : ComponentActivity() {
             // these two read copyNote so that they are drawn again after a saved copy is brought back
             item { Line("Weather town", copyNote.let { weather.place }?.let { it.name + ", " + it.area } ?: "Not chosen yet, so no weather is shown") { page = Page.TOWN } }
             item { Line("News pages", copyNote.let { news.sources }.joinToString(", ") { it.name }.ifEmpty { "None yet, so the News tile is hidden" }) { page = Page.NEWS } }
+            item { Line("Songs", copyNote.let { songs.folder }?.let { "${songs.name}, ${songs.list().size} on this phone" } ?: "No folder yet, so the tile is hidden") { page = Page.SONGS } }
             item { Line("Save a copy of her games", copyNote) { picking = true; runCatching { saveCopy.launch("moms-phone-games.json") }.onFailure { picking = false } } }
             item {
                 var sure by remember { mutableStateOf(false) }
@@ -271,6 +275,36 @@ class SettingsActivity : ComponentActivity() {
             item { Title("News pages"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
             items(list) { s -> Line(s.name, "Tap to remove. " + s.url.removePrefix("https://")) { news.sources = news.sources.filter { it != s }; list = news.sources } }
             item { Entry(typed, "Web address", KeyboardType.Uri, true, { typed = it }) {}; Line("Add") { add() }; Note(note) }
+        }
+    }
+
+    @Composable
+    private fun SongFolder() {
+        val scope = rememberCoroutineScope()
+        var typed by remember { mutableStateOf("") }
+        var on by remember { mutableStateOf(songs.folder != null) }
+        var busy by remember { mutableStateOf(false) }
+        fun count() = "${songs.name}: ${songs.list().size} on this phone."
+        var note by remember { mutableStateOf(if (on) count() else "Paste the link of a Google Drive folder that is shared with “Anyone with the link”. The folder’s name becomes the name of the tile. Songs added to it later arrive by themselves.") }
+        fun get(link: String?) {
+            if (busy || link != null && link.isBlank()) return
+            busy = true; note = "Looking in the folder…"
+            scope.launch {
+                val r = withContext(Dispatchers.IO) { runCatching { if (link != null) songs.connect(link); on = true; songs.sync { i, n -> note = "Getting song $i of $n…" } } }
+                busy = false; if (r.isSuccess) typed = ""; on = songs.folder != null
+                note = when {
+                    r.isSuccess && songs.list().isEmpty() -> "Connected to “${songs.name}”. It has no songs yet."
+                    r.isSuccess -> count()
+                    folderId(link ?: "drive.google.com/folders/${songs.folder}") == null -> "That isn’t a Google Drive folder link. It should have “folders” in it."
+                    songs.list().isEmpty() || link != null && folderId(link) != songs.folder -> "That folder can’t be opened. Check that it is shared with “Anyone with the link” and that there is internet."
+                    else -> "Some songs didn’t arrive. " + count() + " The rest will be tried again."
+                }
+            }
+        }
+        LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = PaddingValues(vertical = 18.dp)) {
+            item { Title("Songs"); Spacer(Modifier.height(12.dp)); Line("Back") { page = Page.MENU } }
+            item { Entry(typed, "Folder link", KeyboardType.Uri, false, { typed = it }) { get(typed) }; Line(if (on) "Use this folder instead" else "Connect") { get(typed) }; Note(note) }
+            if (on) item { Line("Check for new songs") { get(null) }; Line("Stop, and take the songs off this phone") { if (!busy) { songs.stop(); on = false; note = "The Songs tile is hidden. The folder itself is not changed." } } }
         }
     }
 }

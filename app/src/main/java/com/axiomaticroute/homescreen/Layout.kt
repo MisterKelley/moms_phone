@@ -2,9 +2,9 @@ package com.axiomaticroute.homescreen
 
 import org.json.JSONObject
 
-enum class Kind { APP, GAME, PHONE, MESSAGES, CAMERA, NEWS }
+enum class Kind { APP, GAME, PHONE, MESSAGES, CAMERA, NEWS, SONGS }
 
-data class Tile(val kind: Kind, val label: String, val pkg: String = "", val page: String = "", val icon: String = "", val wide: Boolean = false)
+data class Tile(val kind: Kind, val label: String, val pkg: String = "", val page: String = "", val icon: String = "", val wide: Boolean = false, val replaces: String = "")
 
 /** Reads layout.json. Tiles this version of the app does not know are skipped, so a newer file cannot break an older app. */
 fun parseLayout(json: String): List<Tile> {
@@ -12,7 +12,7 @@ fun parseLayout(json: String): List<Tile> {
     return (0 until list.length()).mapNotNull { i ->
         val o = list.optJSONObject(i) ?: return@mapNotNull null
         val kind = Kind.entries.find { it.name.equals(o.optString("type"), true) } ?: return@mapNotNull null
-        val t = Tile(kind, o.optString("label"), o.optString("package"), o.optString("page"), o.optString("icon"), o.optBoolean("wide"))
+        val t = Tile(kind, o.optString("label"), o.optString("package"), o.optString("page"), o.optString("icon"), o.optBoolean("wide"), o.optString("replaces"))
         t.takeIf { it.label.isNotBlank() && (kind != Kind.APP || it.pkg.isNotBlank()) && (kind != Kind.GAME || safePath(it.page.substringBefore('#'))) }
     }.also { require(it.isNotEmpty()) { "layout has no tiles" } }
 }

@@ -65,7 +65,7 @@ import java.util.Locale
 data class Sky(val now: Forecast?, val warning: String?)
 
 /** A tile that can really be opened on this phone, with its picture. */
-class Ready(val tile: Tile, val open: Intent, val icon: ImageBitmap?)
+class Ready(val tile: Tile, val open: Intent, val icon: ImageBitmap?, val fresh: Boolean = false)
 
 fun launchIntent(ctx: Context, t: Tile): Intent? {
     val pm = ctx.packageManager
@@ -76,6 +76,7 @@ fun launchIntent(ctx: Context, t: Tile): Intent? {
         Kind.PHONE -> app(ctx.getSystemService(TelecomManager::class.java)?.defaultDialerPackage) ?: Intent(Intent.ACTION_DIAL).takeIf { it.resolveActivity(pm) != null }
         Kind.MESSAGES -> app(Telephony.Sms.getDefaultSmsPackage(ctx))
         Kind.NEWS -> Intent(ctx, NewsActivity::class.java).takeIf { News(ctx).sources.isNotEmpty() } // shown once the family has chosen news pages
+        Kind.SONGS -> Intent(ctx, SongsActivity::class.java).takeIf { Songs(ctx).folder != null } // shown once the family has chosen a folder of songs
         Kind.CAMERA -> Intent(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA).let { i -> i.resolveActivity(pm)?.let { app(it.packageName) ?: i } }
     }
 }
@@ -86,8 +87,8 @@ fun loadTiles(ctx: Context, content: Content): List<Ready> = content.layout().ma
         if (t.icon.isNotEmpty()) content.open(t.icon).use { BitmapFactory.decodeStream(it) }.asImageBitmap()
         else (i.component?.packageName ?: i.`package` ?: i.resolveActivity(ctx.packageManager)?.packageName)!!.let { ctx.packageManager.getApplicationIcon(it).toBitmap(192, 192).asImageBitmap() }
     }.getOrNull()
-    Ready(t, i, icon)
-}
+    if (t.kind == Kind.SONGS) Songs(ctx).let { s -> Ready(t.copy(label = s.name), i, icon, s.list().any { it.fresh }) } else Ready(t, i, icon)
+}.let { all -> val gone = all.map { it.tile.replaces }.filter { it.isNotEmpty() }; all.filter { it.tile.label !in gone } }
 
 fun sceneAt(hour: Int) = when (hour) {
     in 5..11 -> R.drawable.scene_meadow
@@ -99,6 +100,8 @@ fun sceneAt(hour: Int) = when (hour) {
 class MainActivity : ComponentActivity() {
     private val content by lazy { Content(applicationContext) }
     private val weather by lazy { Weather(applicationContext) }
+    private val songs by lazy { Songs(applicationContext) }
+    private var fetching = false
     private var tiles by mutableStateOf<List<Ready>>(emptyList())
     private var sky by mutableStateOf<Sky?>(null)
 
@@ -126,6 +129,11 @@ class MainActivity : ComponentActivity() {
             // No internet is normal; she keeps what she has and it tries again next time
             if (withContext(Dispatchers.IO) { runCatching { content.update() }.getOrDefault(false) }) refresh()
         }
+        if (songs.folder != null && songs.stale(HALF_HOUR) && !fetching) lifecycleScope.launch {
+            fetching = true
+            withContext(Dispatchers.IO) { runCatching { songs.sync() } }
+            fetching = false; refresh()
+        }
     }
 
     private fun look() {
@@ -141,7 +149,7 @@ class MainActivity : ComponentActivity() {
         Toast.makeText(this, "${r.tile.label} could not be opened", Toast.LENGTH_LONG).show(); refresh()
     }
 
-    companion object { const val SIX_HOURS = 6 * 3600_000L }
+    companion object { const val SIX_HOURS = 6 * 3600_000L; const val HALF_HOUR = 1800_000L }
 }
 
 /** The time now, updated by the system each minute and whenever the clock or time zone is changed. */
@@ -187,7 +195,10 @@ fun Home(tiles: List<Ready>, sky: Sky?, open: (Ready) -> Unit, weather: () -> Un
                 val h = if (rows.isEmpty()) 0.dp else ((maxHeight - gap * rows.size) / rows.size).coerceIn(84.dp, 190.dp)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(gap)) {
                     for (row in rows) Row(Modifier.fillMaxWidth().height(h), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        for (tile in row) by[tile]?.let { r -> Key(Modifier.weight(1f).fillMaxHeight(), { open(r) }) { Face(r, row.size == 1, h < 124.dp) } }
+                        for (tile in row) by[tile]?.let { r -> Key(Modifier.weight(1f).fillMaxHeight(), { open(r) }) {
+                            Face(r, row.size == 1, h < 124.dp)
+                            if (r.fresh) Text("New", Modifier.align(Alignment.TopStart).padding(5.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC92F4B)).padding(horizontal = 9.dp), color = Color.White, fontFamily = Clear, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        } }
                     }
                 }
             }
@@ -210,7 +221,7 @@ private fun SkyLine(s: Sky, open: () -> Unit) = Row(
 @Composable
 private fun Face(r: Ready, wide: Boolean, low: Boolean) {
     val label = @Composable { size: Int ->
-        BasicText(r.tile.label, maxLines = 1, style = TextStyle(color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center), autoSize = TextAutoSize.StepBased(15.sp, size.sp, 1.sp))
+        BasicText(r.tile.label, maxLines = if (r.tile.kind == Kind.SONGS) 2 else 1, style = TextStyle(color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center), autoSize = TextAutoSize.StepBased(15.sp, size.sp, 1.sp))
     }
     if (wide) Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
         r.icon?.let { Image(it, null, Modifier.size(if (low) 60.dp else 78.dp)) }
