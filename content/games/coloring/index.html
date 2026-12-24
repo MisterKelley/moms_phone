@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Coloring</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+section{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+header h1{font:800 32px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rgba(8,40,50,.6)}
+header button{background:var(--pine);border-radius:25px;min-height:50px;padding:0 24px;font-weight:700;font-size:19px}
+#pics{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));align-content:start;gap:16px;padding:12px 14px 24px}
+#pics button{display:flex;flex-direction:column;align-items:center;background:linear-gradient(#fffef9,#f8eed6);color:var(--dark);border-radius:24px;padding:8px 8px 10px;box-shadow:0 6px 0 #cfae72,0 12px 20px rgba(5,35,45,.4);font:700 20px/1.15 var(--round)}
+#pics button:active{transform:translateY(3px)}
+#pics svg{display:block;width:100%;aspect-ratio:3/4;border-radius:17px;margin-bottom:7px}
+#pics small{display:block;font:16px/1.25 "Atkinson Hyperlegible",Verdana,sans-serif}
+#mid{flex:1;min-height:0;display:grid;place-items:center;padding:8px 0 4px}
+#page{position:relative;background:#fff;border-radius:6px;box-shadow:0 0 0 6px #fffdf4,0 0 0 9px #cfae72,0 12px 24px 8px rgba(5,35,45,.4);touch-action:none}
+#page svg{display:block;width:100%;height:100%;border-radius:4px}
+#page path{transition:fill .25s}
+.num{font:700 14px "Atkinson Hyperlegible",Verdana,sans-serif;fill:#33454a;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.num.on{fill:#7a2a10}
+#page .here{animation:here .6s ease-in-out 5 alternate}@keyframes here{to{fill:#ff7a59}}
+#colors{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:6px 10px 14px;width:100%;max-width:520px;align-self:center}
+#colors button{position:relative;height:54px;border-radius:17px;font:800 25px/1 var(--round);box-shadow:inset 0 0 0 3px rgba(255,255,255,.75),0 4px 0 rgba(8,40,45,.55);display:grid;place-items:center}
+#colors .on{box-shadow:inset 0 0 0 3px #fff,0 0 0 4px #fffdf4,0 0 0 8px #ff7a59;z-index:1}
+#colors .done{opacity:.5}
+#colors #hint{grid-column:span 2;background:linear-gradient(#fffef9,#f3e6c8);color:var(--dark);font-size:21px;box-shadow:0 4px 0 #cfae72}
+#msg{min-height:38px}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<section id="choose" hidden><header><button id="back">Home</button><h1>Coloring</h1></header><div id="pics"></div></section>
+<section id="game" hidden>
+<header><button id="back2">Home</button><button id="title">Pictures</button></header>
+<div id="mid"><div id="page"></div></div>
+<div id="msg" role="status"><span></span></div>
+<div id="colors"></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="pictures.js"></script>
+<script>{
+/* p[picture] = the areas already colored, by position; done[picture] = times finished */
+const KEY='coloring-1',LINE='#3b2a20',NS='http://www.w3.org/2000/svg';let S={at:null,p:{},done:{},wins:0,sound:true},pic=null,col=1,spots=[],box=0,over=false,busyId=null,swept=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const mix=(h,to,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(h.substr(i,2),16)*(1-t)+to*t).toString(16).padStart(2,'0')).join(''),dark=h=>[1,3,5].reduce((a,i,k)=>a+parseInt(h.substr(i,2),16)*[.3,.59,.11][k],0)<150;
+/* each color is a soft gradient, so finished areas look painted */
+const defs=(p,id)=>`<defs>${p.pal.map((c,i)=>`<radialGradient id="${id}${i+1}" cx=".35" cy=".25" r="1"><stop offset="0" stop-color="${mix(c,255,.3)}"/><stop offset=".5" stop-color="${c}"/><stop offset="1" stop-color="${mix(c,0,.17)}"/></radialGradient>`).join('')}</defs>`;
+const draw=(p,fill,id,w=1.8)=>`<svg viewBox="0 0 300 400" xmlns="${NS}">${defs(p,id)}${p.s.map(([c,d,t],i)=>`<path data-i="${i}" d="${d}" ${t?`transform="${t}"`:''} fill="${fill(i,c)}" fill-rule="evenodd" stroke="${LINE}" stroke-width="${w}" stroke-linejoin="round"/>`).join('')}<g pointer-events="none" fill="${LINE}">${p.ink}</g><g class="nums"></g></svg>`;
+
+/* ---------- Where each number goes: the roomiest visible point of every area ---------- */
+const turn=t=>{const m=/rotate\(([-\d.]+) ([-\d.]+) ([-\d.]+)\)/.exec(t||'');return m?new DOMMatrix().translate(+m[2],+m[3]).rotate(+m[1]).translate(-m[2],-m[3]):new DOMMatrix()};
+let map=null;
+function measure(p){const W=300,H=400,cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});
+ p.s.forEach(([k,d,t],i)=>{const q=new Path2D();q.addPath(new Path2D(d),turn(t));c.fillStyle=`rgb(${i+1},${(i*37)%256},99)`;c.fill(q,'evenodd');c.lineWidth=1.6;c.strokeStyle='#000';c.stroke(q)});
+ const a=c.getImageData(0,0,W,H).data,id=map=new Uint8Array(W*H);for(let i=0;i<W*H;i++){const r=a[i*4];if(r&&a[i*4+2]===99&&a[i*4+1]===((r-1)*37)%256)id[i]=r}
+ const D=new Float32Array(W*H),best=p.s.map(()=>[0,0,0]),at=(x,y,k)=>x<0||y<0||x>=W||y>=H||id[y*W+x]!==k?0:D[y*W+x];
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const k=id[y*W+x];if(k)D[y*W+x]=Math.min(at(x-1,y,k)+1,at(x,y-1,k)+1,at(x-1,y-1,k)+1.41,at(x+1,y-1,k)+1.41)}
+ for(let y=H-1;y>=0;y--)for(let x=W-1;x>=0;x--){const i=y*W+x,k=id[i];if(!k)continue;D[i]=Math.min(D[i],at(x+1,y,k)+1,at(x,y+1,k)+1,at(x+1,y+1,k)+1.41,at(x-1,y+1,k)+1.41);if(D[i]>best[k-1][2])best[k-1]=[x+.5,y+.5,D[i]]}
+ return best}
+
+/* ---------- Drawing ---------- */
+const got=i=>S.p[pic.id].includes(i),leftOf=c=>pic.s.filter((s,i)=>s[0]===c&&!got(i)).length;
+const paper=(i,c)=>got(i)?`url(#a${c})`:c===col&&!over?'#ffeaa3':'#ffffff';
+function page(){$('page').innerHTML=draw(pic,paper,'a');nums()}
+function shade(){$('page').querySelectorAll('path[data-i]').forEach(e=>{const i=+e.dataset.i;e.setAttribute('fill',paper(i,pic.s[i][0]));e.classList.remove('here')});nums()}
+function nums(){$('page').querySelector('.nums').innerHTML=pic.s.map(([c],i)=>{if(got(i))return'';const [x,y,r]=spots[i],z=Math.max(13,Math.min(24,r*1.25));return`<text class="num ${c===col?'on':''}" x="${x}" y="${y}" style="font-size:${z}px">${c}</text>`}).join('')}
+function colors(){$('colors').innerHTML=pic.pal.map((h,i)=>{const n=leftOf(i+1);return`<button data-c="${i+1}" class="${i+1===col&&n?'on':''} ${n?'':'done'}" style="background:linear-gradient(${mix(h,255,.18)},${h});color:${dark(h)?'#fff':'#17322f'}" aria-label="Color ${i+1}${n?'':', finished'}">${n?i+1:'✓'}</button>`}).join('')+'<button id="hint">Hint</button>';
+ $('colors').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>pickColor(+b.dataset.c));$('hint').onclick=hint}
+function size(){const m=$('mid'),w=Math.floor(Math.min(m.clientWidth-30,(m.clientHeight-22)*.75));if(w<60)return;box=w;$('page').style.width=w+'px';$('page').style.height=w*4/3+'px'}
+function pickColor(c){if(over)return;if(!leftOf(c))return say('That color is all finished.');col=c;tone(392);say(`Color the areas marked ${c}.`);shade();colors()}
+
+/* ---------- Coloring ---------- */
+const spot=e=>{const r=$('page').getBoundingClientRect(),k=300/r.width;return[(e.clientX-r.left)*k,(e.clientY-r.top)*k]};
+const under=([x,y])=>{x|=0;y|=0;return x<0||y<0||x>299||y>399?-1:map[y*300+x]-1};
+/* A tap just beside a small area still counts: look a finger's width around for the chosen color */
+function near([x,y]){const R=Math.round(20*300/box);let b=-1,far=1e9;for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){const d=dx*dx+dy*dy;if(d>R*R||d>=far)continue;const i=under([x+dx,y+dy]);if(i>=0&&pic.s[i][0]===col&&!got(i)){far=d;b=i}}return b}
+function fill(i,e){S.p[pic.id].push(i);save();const c=pic.s[i][0],n=leftOf(c),p=$('page').querySelector(`path[data-i="${i}"]`);p.classList.remove('here');p.setAttribute('fill',paper(i,c));burst(e.clientX,e.clientY,6,55);tone([523,587,659,698,784][S.p[pic.id].length%5]);
+ if(S.p[pic.id].length===pic.s.length){nums();colors();return win()}
+ if(!n){let k=c;do k=k%pic.pal.length+1;while(!leftOf(k));col=k;tone(523,784);say(`Number ${c} is done! Now number ${k}.`);shade();colors()}else{nums();say(n===1?`One more ${c}.`:`${n} more ${c}s.`)}}
+const P=$('page');
+P.onpointerdown=e=>{if(over||busyId!==null||!e.isPrimary)return;busyId=e.pointerId;swept=false;const q=spot(e),u=under(q);let i=u>=0&&pic.s[u][0]===col&&!got(u)?u:near(q);
+ if(i>=0)return fill(i,e);if(u<0||got(u))return;tone(294);say(`That area is number ${pic.s[u][0]}.`)};
+/* sliding a finger colors every matching area it passes */
+P.onpointermove=e=>{if(e.pointerId!==busyId||over)return;const u=under(spot(e));if(u>=0&&pic.s[u][0]===col&&!got(u)){const c=col;fill(u,e);if(col!==c)busyId=-1}};
+addEventListener('pointerup',e=>{if(e.isPrimary)busyId=null});addEventListener('pointercancel',e=>{if(e.isPrimary)busyId=null});
+function hint(){if(over)return;const i=pic.s.findIndex((s,i)=>s[0]===col&&!got(i));if(i<0)return;const p=P.querySelector(`path[data-i="${i}"]`);p.classList.remove('here');void p.getBoundingClientRect();p.classList.add('here');tone(440);say('Tap the flashing area.')}
+function win(){over=true;const id=pic.id,p=S.wins%3,ve=VERSES[(Math.floor(S.wins/3)+3)%VERSES.length];S.wins++;S.done[id]=(S.done[id]||0)+1;S.at=null;save();say('Finished!');tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.3,16,190);
+ const words=[1,2,3].map(k=>k-1<p?ve[k]:k-1===p?`<mark>${ve[k]}</mark>`:'<i></i>').join(' '),i=ART_PICS.indexOf(pic),nx=[...ART_PICS.slice(i+1),...ART_PICS.slice(0,i)].find(q=>!S.done[q.id])||ART_PICS[(i+1)%ART_PICS.length];
+ /* time to enjoy the picture first */
+ setTimeout(()=>sheet(`<h2>Beautiful!</h2><p class="verse">${words}</p><p>${p===2?ve[0]+', KJV':'Finish '+(2-p)+' more '+(p===1?'picture':'pictures')+' to complete the verse.'}</p>`,[['Next picture',()=>open(nx.id)],['Choose a picture',menu],['Home',goHome]]),calm?300:2600)}
+
+/* ---------- Choosing ---------- */
+function open(id){pic=ART_PICS.find(q=>q.id===id);if(!S.p[id]||S.p[id].length>=pic.s.length)S.p[id]=[];S.at=id;save();over=false;busyId=null;spots=measure(pic);col=1;while(!leftOf(col))col++;
+ $('choose').hidden=true;$('game').hidden=false;paint(ART_PICS.indexOf(pic)%SCENES.length);say(S.p[id].length?`Color the areas marked ${col}.`:`Tap every area marked ${col}.`);colors();size();page()}
+function menu(){S.at=null;save();$('game').hidden=true;$('choose').hidden=false;paint(0);
+ $('pics').innerHTML=ART_PICS.map((p,k)=>{const g=S.p[p.id]||[],all=g.length>=p.s.length;return`<button data-k="${p.id}">${draw(p,(i,c)=>g.includes(i)?`url(#m${k}_${c})`:g.length?'#fff':mix(p.pal[c-1],255,.72),'m'+k+'_',2.4)}${p.name}<small>${all?'Finished':g.length?`${g.length} of ${p.s.length} colored`:'New'}</small></button>`}).join('');
+ $('pics').querySelectorAll('button').forEach(b=>b.onclick=()=>ask(b.dataset.k))}
+function ask(id){const p=ART_PICS.find(q=>q.id===id),g=S.p[id]||[];if(!g.length)return open(id);const all=g.length>=p.s.length;
+ sheet(`<h2>${p.name}</h2><p>${all?'You finished this one.':`${g.length} of ${p.s.length} areas are colored.`}</p>`+toggle('sS','Sounds','Soft taps and chimes',S.sound),[...(all?[]:[['Carry on',()=>open(id)]]),[all?'Color it again':'Start it again',()=>{S.p[id]=[];open(id)}],['Back',()=>{}]]);$('sS').onclick=()=>{S.sound=!S.sound;save();ask(id)}}
+$('title').onclick=()=>{if(!over)menu()};$('back').onclick=$('back2').onclick=()=>{save();goHome()};
+
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.p){for(const id in o.p){const p=ART_PICS.find(q=>q.id===id);if(!p||!Array.isArray(o.p[id]))delete o.p[id];else o.p[id]=[...new Set(o.p[id])].filter(i=>i>=0&&i<p.s.length)}if(!o.p[o.at])o.at=null;S=Object.assign(S,o)}}catch(e){}
+if(S.at)open(S.at);else menu();
+const ro=new ResizeObserver(()=>{if(S.at||over){size();paint(ART_PICS.indexOf(pic)%SCENES.length)}else paint(0)});ro.observe($('mid'));ro.observe(document.body);
+window.GAME={get S(){return S},get col(){return col},get spots(){return spots},get pic(){return pic},at(i){const r=P.getBoundingClientRect(),k=r.width/300;return[r.left+spots[i][0]*k,r.top+spots[i][1]*k,spots[i][2]*k]}};
+}</script></body></html>
