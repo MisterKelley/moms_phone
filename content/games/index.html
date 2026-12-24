@@ -5,9 +5,9 @@
 <style>
 main{position:relative;height:100%;overflow:auto;max-width:620px;margin:0 auto;padding-bottom:20px}
 main h1{font:800 34px/1 var(--round);text-shadow:0 2px 0 #1d5650,0 4px 12px rgba(8,40,50,.6)}
-#list{display:grid;gap:18px;padding:16px 14px}
-#list a{display:flex;align-items:center;gap:18px;text-decoration:none;background:linear-gradient(#fffef9,#f8eed6);color:var(--dark);border-radius:28px;padding:10px 18px;min-height:132px;box-shadow:0 7px 0 #cfae72,0 14px 24px rgba(5,35,45,.4)}
-#list a:active{transform:translateY(4px)}#list img{width:112px;height:112px;flex:none}
+#list{display:grid;gap:16px;padding:14px}
+#list a{display:flex;align-items:center;gap:18px;text-decoration:none;background:linear-gradient(#fffef9,#f8eed6);color:var(--dark);border-radius:28px;padding:10px 18px;min-height:120px;box-shadow:0 7px 0 #cfae72,0 14px 24px rgba(5,35,45,.4)}
+#list a:active{transform:translateY(4px)}#list img{width:104px;height:104px;flex:none}
 #list b{display:block;font:800 32px/1.05 var(--round)}#list span span{font-size:19px}
 </style></head><body><canvas id="scene" aria-hidden="true"></canvas>
 <main><header><button id="back">Home</button><h1>Games</h1></header><nav id="list"></nav></main>
@@ -18,7 +18,8 @@ const saved=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){retu
 const GAMES=[
 {name:'Mahjong',page:'garden-tiles/index.html#mahjong',icon:'mahjong',note:()=>on(saved('garden-tiles-1').mj?.level,'Match two tiles')},
 {name:'Tile Match',page:'garden-tiles/index.html#tile-match',icon:'tile-match',note:()=>on(saved('garden-tiles-1').tm?.level,'Match three tiles')},
-{name:'Solitaire',page:'solitaire/index.html',icon:'solitaire',note:()=>saved('solitaire-1').n>0?'Carry on with game '+(saved('solitaire-1').n+1):'Every game can be won'}];
+{name:'Solitaire',page:'solitaire/index.html',icon:'solitaire',note:()=>saved('solitaire-1').n>0?'Carry on with game '+(saved('solitaire-1').n+1):'Every game can be won'},
+{name:'Jigsaw',page:'jigsaw/index.html',icon:'jigsaw',note:()=>saved('jigsaw-1').at?'Carry on with your puzzle':'Nine painted pictures'}];
 const draw=()=>{paint(0);$('list').innerHTML=GAMES.map(g=>`<a href="${g.page}"><img src="../icons/${g.icon}.png" alt=""><span><b>${g.name}</b><span>${g.note()}</span></span></a>`).join('')};
 $('back').onclick=()=>{if(APP)goHome();else history.back()};addEventListener('pageshow',draw);const ro=new ResizeObserver(()=>paint(0));ro.observe(document.body);
 }</script></body></html>

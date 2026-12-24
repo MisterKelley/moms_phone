@@ -6,6 +6,7 @@ A simple home screen for an Android phone: a clock, big tiles for a few chosen a
 - `content/`: the tiles (`layout.json`), icons and games. It is built into the app, and phones also download newer versions from this folder on `main`.
 - `content/games/index.html`: the Games page. Each game is one line in its `GAMES` list, so nothing is deeper than Games, then the game.
 - `tools/solitaire_deals.js`: finds Solitaire deals that can be won. `tools/solitaire_test.py` plays Solitaire and reports errors.
+- `tools/jigsaw_pictures.py`: paints the jigsaw pictures. `tools/jigsaw_test.py` plays jigsaws and reports errors.
 - `tools/autoplay_test.py`: plays 13 boards of each Garden Tiles game and reports errors.
 
 ## Change her tiles or games
