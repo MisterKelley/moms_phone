@@ -1,13 +1,13 @@
 {
- "version": 3,
+ "version": 4,
  "files": {
-  "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/fonts/atkinson-hyperlegible-latin-400-normal.woff2": "d64ba838ef5472bba248620ec4fd8b5aa7cf0db2908e0bb230600caf279ba7bc",
   "games/garden-tiles/fonts/atkinson-hyperlegible-latin-700-normal.woff2": "140e2bd25a7315c8a062508391426b0d8c3297400c947b8d847be28f73a199f0",
   "games/garden-tiles/fonts/baloo-2-latin-700-normal.woff2": "8e7ffc9b993aa8caa89bcab81e103c9eb2da4e3e042f37b7a5115d0ddbff12c0",
   "games/garden-tiles/fonts/baloo-2-latin-800-normal.woff2": "3e36c57e37bda5b5f28cf10636d6d3aed4de5250df923f1b203b64ad857c79a7",
+  "games/garden-tiles/fonts/LICENSES.txt": "126c85d5ee2f9b47bb4547c5d1dbf73160b6a82a1c983c24396ed1bd7f3c25dc",
   "games/garden-tiles/index.html": "6e76127b2f8c918bcbf0c3184da029571d6640fc43f7c718d0f8571da520bc42",
-  "games/index.html": "aac7a910d4a59726cb8ce1b371fbeeebc323cdab4558b77dd15cf9dca0a7a31b",
+  "games/index.html": "34d58c43a5919d6a582deca9dbdbe2d4e2a4eed9af38c2e7c7db3cd6e0b0b8b0",
   "games/jigsaw/index.html": "d62d93bbafb79ee434dded7e020e04b8fe76f7d119e15a65633edc344d288698",
   "games/jigsaw/pics/balloons.webp": "c5c77c910c06fe4684fc00e61b93080ce59cd013e03f6f90d3d86b87f9a4d9de",
   "games/jigsaw/pics/cottage.webp": "6d056b074e51b3b22b2e764f764e62c86471debf96e4cf0d2e799fe440d060d9",
@@ -23,11 +23,14 @@
   "games/solitaire/deals.js": "efa20e576c602beebae11b7970621fab33475814844f80ffe4aff3b07ae36370",
   "games/solitaire/engine.js": "5ef488526446df423458aac6fe9b92ee4cf9d5bc54f52272494b446539fddd1c",
   "games/solitaire/index.html": "a2715d69f60116b36b7fb2a1807413c3cbbaf5e2250cb9a4fb137fe84235c4bc",
+  "games/word-search/index.html": "cb4ee13b2be6865e4ddb9f44ade8efea1a030bdc760ec4a10de6f3c50fe1474d",
+  "games/word-search/verses.js": "25c4302cfcbac6825b5e2aae2ce7ae15d3ff7cc74e604e57defb091b9fd6a655",
   "icons/games.png": "63d0c2cd389ac18c37764f839ac4fa9fa4e934907d43edc3c0f73dd9cb813ce9",
   "icons/jigsaw.png": "7f0a129e8caac38f7bba167b1425bbfc66ff8007ebb2eed9a0ad401cc30819d7",
   "icons/mahjong.png": "cfa574ea209d43622cd41776dd234ba7dc1307525247e61091130f896bb5f8f3",
   "icons/solitaire.png": "d7dbac5961bc8305da7e2d33a69c69e105263435535351d25e3bf4f2ffa37d19",
   "icons/tile-match.png": "ff6ca667f9521d103d65992fb5660df15600640340ccafe735582fcd4704e1da",
+  "icons/word-search.png": "60797fb2cfe41634991479f940f2c4c2072e0e5eccc371492c09ba69f888a300",
   "layout.json": "8b1f110e1ccb8d131f6f2cbed1cb5a132aba9f6bcc499c9761a4287ef6bcf439"
  }
 }

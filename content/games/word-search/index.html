@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Word Search</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../shared/garden.css">
+<style>
+#game{position:relative;height:100%;display:flex;flex-direction:column;max-width:620px;margin:0 auto}
+#verse{margin:6px 10px 0;background:linear-gradient(#fffef9,#faf0d8);color:var(--dark);border-radius:20px;padding:10px 14px 9px;font-size:21px;line-height:1.32;text-align:center;box-shadow:0 5px 0 #cfae72;flex:none}
+#verse.long{font-size:18.5px;line-height:1.28}
+#verse b{border-bottom:3px solid #1c7d6c;color:#0f5a4c}#verse b.got{background:var(--sun);border-color:var(--sun);border-radius:5px;color:var(--dark)}
+#verse small{display:block;font-size:16px;margin-top:2px}
+#mid{flex:1;min-height:0;display:grid;place-items:center;padding:10px 0 2px}
+#grid{position:relative;background:linear-gradient(#fffef9,#fbf3df);border-radius:18px;box-shadow:0 5px 0 #cfae72,0 12px 22px rgba(5,35,45,.4);touch-action:none;color:var(--dark);font-family:var(--round);font-weight:700}
+#grid svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#grid span{position:absolute;display:grid;place-items:center;pointer-events:none;line-height:1;padding-top:.08em}
+#grid line{stroke-linecap:round}#sel{stroke:#ff9270;opacity:.75}
+.glow{stroke:#ff7a59;opacity:.9;animation:pulse .7s ease-in-out infinite alternate}@keyframes pulse{to{opacity:.35}}
+#tools{grid-template-columns:1fr 1fr;max-width:380px}
+#kept{max-height:46vh;overflow:auto;text-align:left;display:grid;gap:12px}#kept p{border-top:2px solid #e6d5ab;padding-top:10px}
+</style></head><body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<section id="game">
+<header><button id="back">Home</button><button id="title" aria-label="Settings"></button></header>
+<div id="verse"></div>
+<div id="mid"><div id="grid"></div></div>
+<div id="msg" role="status"><span></span></div>
+<div id="tools">
+<button id="hint"><svg viewBox="0 0 32 32"><path d="M12 23c0-4-5-5-5-12a9 9 0 0 1 18 0c0 7-5 8-5 12zM13 28h6"/></svg>Hint</button>
+<button id="kbtn"><svg viewBox="0 0 32 32"><path d="M16 8C12 5 7 5 3 6v19c4-1 9-1 13 2 4-3 9-3 13-2V6c-4-1-9-1-13 2zM16 8v19"/></svg>My verses</button></div>
+</section>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<script src="../shared/garden.js"></script><script src="verses.js"></script>
+<script>{
+/* n: verses finished. g: this puzzle {v: verse, s: letters across, l: letters, w: [word, first cell, step across, step down], got: found words} */
+const KEY='words-1';let S={n:0,g:null,sound:true},C=40,sel=null,from=null,hinted=null,busy=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},say=m=>{$('msg').firstElementChild.textContent=m},tone=(...f)=>chime(S.sound,...f);
+const verse=n=>HUNT[n%HUNT.length],words=v=>[...v[1].matchAll(/\*(\w+)\*/g)].map(m=>m[1].toUpperCase()),plain=v=>v[1].replace(/\*/g,'');
+const INK=['#ffd45e','#9be3c4','#ffb3c8','#a9d3ff','#ffc58a','#d5bcff','#c5e58a','#ffe08f'];
+/* Letter runs that must never appear by accident (shifted by 13 so they aren't spelled out here) */
+const NO='shpx,fuvg,phag,qvpx,pbpx,nff,fyhg,juber,ovgpu,cvff,gvg,qnza,uryy,snt,avt,frk,encr,xvyy,nahf,cbea,phz'.split(',').map(w=>w.toUpperCase().replace(/[A-Z]/g,c=>String.fromCharCode((c.charCodeAt(0)-52)%26+65)));
+
+/* ---------- Making a puzzle: words read forwards only: across, down, and later on slanting down ---------- */
+function make(n){const v=verse(n),ws=words(v).sort((a,b)=>b.length-a.length),size=n<12?8:9,dirs=n<5?[[1,0],[0,1]]:[[1,0],[0,1],[1,1]],R=k=>Math.floor(Math.random()*k);
+ for(let t=0;t<4000;t++){const l=Array(size*size).fill(''),out=[];
+  if(!ws.every(w=>{for(let k=0;k<90;k++){const [dx,dy]=dirs[R(dirs.length)],x=R(size-dx*(w.length-1)),y=R(size-dy*(w.length-1));if(x+dx*(w.length-1)>=size||y+dy*(w.length-1)>=size)continue;const at=i=>(y+dy*i)*size+x+dx*i;
+    if([...w].every((c,i)=>!l[at(i)]||l[at(i)]===c)){[...w].forEach((c,i)=>l[at(i)]=c);out.push([w,at(0),dx,dy]);return true}}return false}))continue;
+  for(let i=0;i<l.length;i++)l[i]=l[i]||'EEEAAOOTTNNRRSSHHLLDDCMFGPWBYVK'[R(31)];
+  if(clean(l,size,ws,t>3000))return{v:n%HUNT.length,s:size,l:l.join(''),w:out,got:[]}}}
+/* every word is there exactly once, and nothing rude turned up */
+function clean(l,s,ws,easy){let all='';const own=ws.map(w=>w+' '+[...w].reverse().join('')).join(' ');for(const [dx,dy] of[[1,0],[0,1],[1,1],[1,-1]])for(let i=0;i<s*s;i++){let x=i%s,y=i/s|0;const px=x-dx,py=y-dy;if(px>=0&&py>=0&&py<s)continue;let r='';while(x<s&&y>=0&&y<s){r+=l[y*s+x];x+=dx;y+=dy}all+=r+' '+[...r].reverse().join('')+' '}
+ return ws.every(w=>all.split(w).length===2)&&(easy||!NO.some(w=>all.includes(w)&&!own.includes(w)))}
+
+/* ---------- Drawing ---------- */
+const mid=i=>[(i%S.g.s+.5)*C,((i/S.g.s|0)+.5)*C],line=(a,b,x)=>{const [p,q]=mid(a),[r,s]=mid(b);return`<line x1="${p}" y1="${q}" x2="${r+.01}" y2="${s}" stroke-width="${C*.8}" ${x}/>`};
+const last=w=>w[1]+(w[2]+w[3]*S.g.s)*(w[0].length-1);
+function marks(){const g=S.g;$('grid').firstElementChild.innerHTML=g.got.map((w,i)=>{const p=g.w.find(q=>q[0]===w);return line(p[1],last(p),`stroke="${INK[i%8]}" opacity=".85"`)}).join('')+(hinted?line(hinted.w[1],hinted.all?last(hinted.w):hinted.w[1],'class="glow"'):'')+(sel?line(sel[0],sel[1],'id="sel"'):from!==null?line(from,from,'id="sel"'):'')}
+function text(){const v=verse(S.g.v);$('verse').className=plain(v).length>112?'long':'';$('verse').innerHTML=v[1].replace(/\*(\w+)\*/g,(m,w)=>`<b class="${S.g.got.includes(w.toUpperCase())?'got':''}">${w}</b>`)+`<small>${v[0]}</small>`}
+function draw(){const g=S.g,m=$('mid');paint(Math.floor(S.n/3)%SCENES.length);text();$('title').textContent='Verse '+(S.n+1);$('kbtn').disabled=!S.n;
+ C=Math.floor(Math.min(m.clientWidth-16,m.clientHeight-14,560)/g.s);const G=$('grid');G.style.width=G.style.height=C*g.s+'px';G.style.fontSize=C*.68+'px';
+ G.innerHTML='<svg></svg>'+[...g.l].map((c,i)=>`<span style="left:${i%g.s*C}px;top:${(i/g.s|0)*C}px;width:${C}px;height:${C}px">${c}</span>`).join('');marks()}
+
+/* ---------- Finding words: slide along one, or tap its first and last letters ---------- */
+const cell=e=>{const r=$('grid').getBoundingClientRect(),s=S.g.s,k=q=>Math.max(0,Math.min(s-1,Math.floor(q/C)));return k(e.clientY-r.top)*s+k(e.clientX-r.left)};
+/* the straight line closest to where the finger is */
+function snap(a,e){const s=S.g.s,r=$('grid').getBoundingClientRect(),[ax,ay]=mid(a),dx=(e.clientX-r.left-ax)/C,dy=(e.clientY-r.top-ay)/C,d=Math.hypot(dx,dy);if(d<.6)return a;
+ const an=Math.round(Math.atan2(dy,dx)/(Math.PI/4)),ux=Math.round(Math.cos(an*Math.PI/4)),uy=Math.round(Math.sin(an*Math.PI/4));let n=Math.round((dx*ux+dy*uy)/(ux*ux+uy*uy));const x=a%s,y=a/s|0;while(n>0&&(x+ux*n<0||x+ux*n>=s||y+uy*n<0||y+uy*n>=s))n--;return a+(ux+uy*s)*n}
+const read=(a,b)=>{const s=S.g.s,dx=Math.sign(b%s-a%s),dy=Math.sign((b/s|0)-(a/s|0)),n=Math.max(Math.abs(b%s-a%s),Math.abs((b/s|0)-(a/s|0)));if(n&&![0,n].includes(Math.abs(b%s-a%s))||n&&![0,n].includes(Math.abs((b/s|0)-(a/s|0))))return'';return Array.from({length:n+1},(_,i)=>S.g.l[a+(dx+dy*s)*i]).join('')};
+function test(a,b){const t=read(a,b),r=[...t].reverse().join(''),g=S.g,w=g.w.find(q=>q[0]===t||q[0]===r);if(!w)return false;if(g.got.includes(w[0])){say('You already found that one.');return true}
+ g.got.push(w[0]);hinted=null;save();text();const R=$('grid').getBoundingClientRect(),[x,y]=mid(w[1]),[x2,y2]=mid(last(w));burst(R.left+(x+x2)/2,R.top+(y+y2)/2,9,80);tone(523,659,784);const n=g.w.length-g.got.length;say(n?w[0]+'! '+(n===1?'One word left.':n+' words left.'):w[0]+'!');if(!n){busy=true;setTimeout(win,900)}return true}
+let id=null,start=null,moved=false;const G=$('grid');
+G.onpointerdown=e=>{if(busy||id!==null||!e.isPrimary)return;id=e.pointerId;try{G.setPointerCapture(id)}catch(x){}start=cell(e);moved=false;sel=[start,start];marks()};
+G.onpointermove=e=>{if(e.pointerId!==id)return;const b=snap(start,e);if(b!==start)moved=true;if(b!==sel[1]){sel=[start,b];marks()}};
+G.onpointerup=e=>{if(e.pointerId!==id)return;id=null;const [a,b]=sel;sel=null;
+ if(a!==b){from=null;if(!test(a,b)){tone(294);say(read(a,b).length>2?'Not one of the words. Keep looking!':'')}}
+ else if(!moved){if(from===null||from===a){from=from===a?null:a;tone(392);say(from===null?'':'Now tap the last letter.')}else{const f=from;from=null;if(!test(f,a)){from=a;tone(392);say('Now tap the last letter.')}}}marks()};
+G.onpointercancel=e=>{if(e.pointerId===id){id=null;sel=null;marks()}};
+/* first press shows where a word begins, the next shows all of it */
+function hint(){if(busy)return;const g=S.g,w=hinted?hinted.w:g.w.find(q=>!g.got.includes(q[0]));if(!w)return;hinted={w,all:!!hinted};from=null;tone(440);say(hinted.all?`There is ${w[0]}. Slide along it.`:`${w[0]} starts here.`);marks()}
+
+function next(){S.g=make(S.n);hinted=from=sel=null;busy=false;save();say('');draw()}
+function win(){const v=verse(S.g.v);S.n++;S.g=null;save();tone(523,659,784,1047,1319);for(const x of[.2,.5,.8])burst(innerWidth*x,innerHeight*.25,16,190);
+ sheet(`<h2>Wonderful!</h2><p class="verse">${plain(v)}</p><p>${v[0]}, KJV</p>`,[['Next verse',next],['Home',goHome]])}
+function kept(){if(!S.n||busy)return;const k=Math.min(S.n,HUNT.length);sheet(`<h2>My verses</h2><div id="kept">${HUNT.slice(0,k).reverse().map(v=>`<p>${plain(v)}<br><b>${v[0]}</b></p>`).join('')}</div>`,[['Back to my puzzle',()=>{}]])}
+function settings(){if(busy)return;sheet('<h2>Word Search</h2><p>Find the underlined words. They read across, down'+(S.n<5?'':' or slanting down')+'.</p>'+toggle('sSound','Sounds','Soft taps and chimes',S.sound),[['Done',()=>{}],['Mix the letters again',next]]);$('sSound').onclick=()=>{S.sound=!S.sound;save();settings();$('sSound').focus()}}
+$('hint').onclick=hint;$('kbtn').onclick=kept;$('title').onclick=settings;$('back').onclick=()=>{save();goHome()};
+
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.n>=0){S=Object.assign(S,o);const g=S.g,w=g&&HUNT[g.v]&&words(HUNT[g.v]);if(!w||g.l.length!==g.s*g.s||g.w.length!==w.length||!g.w.every(q=>w.includes(q[0]))||g.got.length>=w.length)S.g=null}}catch(e){}
+if(!S.g)next();else draw();if(!S.n&&!S.g.got.length)say('Slide along the underlined words.');
+const ro=new ResizeObserver(()=>{if(S.g&&id===null)draw()});ro.observe($('mid'));
+window.GAME={get S(){return S},make,words,go(n){S.n=n;next()},at:i=>{const r=G.getBoundingClientRect(),[x,y]=mid(i);return[r.left+x,r.top+y]},last};
+}</script></body></html>
