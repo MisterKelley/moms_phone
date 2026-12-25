@@ -76,6 +76,18 @@ class LogicTest {
         assertEquals("Mom's songs", n); assertEquals(listOf(a, d), f.map { it.id }); assertEquals(listOf("He Lives & more", "Tune"), f.map { songTitle(it.name) })
         assertTrue(runCatching { parseFolder("<html>Sign in</html>") }.isFailure)
     }
+    @Test fun foldersInsideAreAlbums() {
+        val a = "a".repeat(33); val b = "b".repeat(33); val c = "c".repeat(33)
+        val html = "<div class=\"flip-entries\">" + entry(a, "Christmas &amp; more", "folder", "drive/folders") + entry(b, "Loose.mp3", "audio/mpeg") + entry(c, "Hymns", "folder", "drive/u/0/folders")
+        assertEquals(listOf(a to "Christmas & more", c to "Hymns"), parseAlbums(html).map { it.id to it.name }); assertEquals(listOf(b), parseFolder(html).second.map { it.id })
+        val r = inAlbum("Hymns", listOf("10 - Ten.mp3", "2 - Two.mp3", "01 One.m4a", "3.Three.mp3").mapIndexed { i, n -> Remote("$i", n) })
+        assertEquals(listOf("One", "Two", "Three", "Ten"), r.map { it.title }); assertEquals(listOf(1, 2, 3, 4), r.map { it.place }); assertTrue(r.all { it.album == "Hymns" })
+        assertEquals(listOf("99 Balloons", "7 Days", "2026"), listOf("99 Balloons.mp3", "7 Days.mp3", "2026.mp3").map(::trackTitle)); assertEquals("1. First", Remote("x", "1. First.mp3").title)
+    }
+    @Test fun albumsKeepTheirOrder() {
+        fun s(id: String, album: String, place: Int) = Song(id, id, java.io.File(id), null, false, album, place)
+        assertEquals(listOf("B" to listOf("b1", "b2"), "A" to listOf("a1")), albumsOf(listOf(s("x", "", 0), s("b2", "B", 2), s("a1", "A", 1), s("b1", "B", 1))).map { (n, l) -> n to l.map { it.id } })
+    }
     @Test fun folderLinksAreUnderstood() {
         val id = "1IVSMG6w2IGKrkMjchSRcoCfUnXmP9xta"
         for (l in listOf("https://drive.google.com/drive/folders/$id?usp=sharing", "https://drive.google.com/drive/u/0/folders/$id", "https://drive.google.com/open?id=$id", "Look: https://drive.google.com/drive/mobile/folders/$id?usp=drive_link")) assertEquals(id, folderId(l))

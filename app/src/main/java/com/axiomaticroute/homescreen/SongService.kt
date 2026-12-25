@@ -48,6 +48,6 @@ class SongService : MediaSessionService() {
 
     companion object {
         fun item(s: Song, from: String): MediaItem = MediaItem.Builder().setMediaId(s.id).setUri(Uri.fromFile(s.file))
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(s.title).setArtist(from).setArtworkUri(s.art?.let { Uri.fromFile(it) }).build()).build()
+            .setMediaMetadata(MediaMetadata.Builder().setTitle(s.title).setArtist(s.album.ifEmpty { from }).setAlbumTitle(s.album.ifEmpty { null }).setArtworkUri(s.art?.let { Uri.fromFile(it) }).build()).build()
     }
 }

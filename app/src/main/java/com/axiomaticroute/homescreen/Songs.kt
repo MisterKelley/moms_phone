@@ -11,8 +11,11 @@ import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class Remote(val id: String, val name: String)
-data class Song(val id: String, val title: String, val file: File, val art: File?, val fresh: Boolean)
+/** One song in the shared folder. The album is the name of the folder inside it that holds the song, or empty; place is the order within that album. */
+data class Remote(val id: String, val name: String, val album: String = "", val place: Int = 0) {
+    val title get() = if (album.isEmpty()) songTitle(name) else trackTitle(name)
+}
+data class Song(val id: String, val title: String, val file: File, val art: File?, val fresh: Boolean, val album: String = "", val place: Int = 0)
 
 /** The id in a shared folder's link, or null when it is some other link. */
 fun folderId(link: String): String? = Regex("drive\\.google\\.com/\\S*?(?:folders/|[?&]id=)([\\w-]{15,})").find(link)?.groupValues?.get(1)
@@ -28,6 +31,22 @@ fun parseFolder(html: String): Pair<String, List<Remote>> {
     }
     return name to files.distinctBy { it.id }
 }
+
+/** The folders inside a shared folder. Each one is an album. */
+fun parseAlbums(html: String): List<Remote> = html.split("<div class=\"flip-entry\"").drop(1).mapNotNull { e ->
+    val id = Regex("/drive/(?:u/\\d+/)?folders/([\\w-]{15,})").find(e)?.groupValues?.get(1) ?: return@mapNotNull null
+    Remote(id, plain(Regex("flip-entry-title\">(.*?)</div>", RegexOption.DOT_MATCHES_ALL).find(e)?.groupValues?.get(1).orEmpty()).ifEmpty { "Album" })
+}.distinctBy { it.id }
+
+/** An album's songs in the order of their file names, counting 2 before 10. */
+fun inAlbum(album: String, files: List<Remote>): List<Remote> =
+    files.sortedBy { f -> f.name.lowercase().replace(Regex("\\d+")) { it.value.padStart(9, '0') } }.mapIndexed { i, f -> f.copy(album = album, place = i + 1) }
+
+/** Albums, the one with the newest arrival first, each in its own order. */
+fun albumsOf(songs: List<Song>): List<Pair<String, List<Song>>> = songs.filter { it.album.isNotEmpty() }.groupBy { it.album }.map { (a, l) -> a to l.sortedBy { it.place } }
+
+/** Track numbers put songs in order but are not part of a title: "02 - Silent Night.mp3" becomes "Silent Night". */
+fun trackTitle(name: String) = songTitle(name).let { t -> t.replace(Regex("^(\\d{1,3}\\s*[-.)]\\s*|0\\d\\s+)(?=\\S)"), "").ifEmpty { t } }
 
 /** "My_new song (1).mp3" becomes "My new song". */
 fun songTitle(name: String) = name.replace(Regex("\\.(mp3|m4a|wav|ogg|flac|aac)$", RegexOption.IGNORE_CASE), "").replace('_', ' ').replace(Regex("\\s*\\(\\d+\\)$"), "").replace(Regex("\\s+"), " ").trim().ifEmpty { "Song" }
@@ -50,19 +69,29 @@ class Songs(private val ctx: Context) {
     /** Newest arrivals first. */
     fun list(): List<Song> = index().mapNotNull { o ->
         val id = o.getString("id")
-        Song(id, o.getString("title"), File(dir, id), File(dir, "$id.jpg").takeIf { it.exists() }, o.optBoolean("fresh")).takeIf { it.file.exists() }
+        Song(id, o.getString("title"), File(dir, id), File(dir, "$id.jpg").takeIf { it.exists() }, o.optBoolean("fresh"), o.optString("album"), o.optInt("place")).takeIf { it.file.exists() }
     }
 
     fun played(id: String) = synchronized(lock) { save(index().map { if (it.getString("id") == id) JSONObject(it.toString()).put("fresh", false) else it }) }
 
-    private fun look(id: String) = parseFolder(fetch("https://drive.google.com/embeddedfolderview?id=$id", 5_000_000).decodeToString())
+    private fun page(id: String) = fetch("https://drive.google.com/embeddedfolderview?id=$id", 5_000_000).decodeToString()
+
+    private class Shelf(val name: String, val files: List<Remote>, val unread: Set<String>)
+
+    /** The folder and the albums inside it. An album that cannot be read is named in unread, so that its songs are not mistaken for removed ones. */
+    private fun look(id: String): Shelf {
+        val html = page(id); val (name, loose) = parseFolder(html)
+        val unread = mutableSetOf<String>()
+        val albums = parseAlbums(html).take(60).flatMap { a -> runCatching { inAlbum(a.name, parseFolder(page(a.id)).second) }.getOrElse { unread += a.name; emptyList() } }
+        return Shelf(name, (loose + albums).distinctBy { it.id }, unread)
+    }
 
     /** Checks the link and remembers it. Returns how many songs the folder has. Call off the main thread. */
     fun connect(link: String): Int {
         val id = requireNotNull(folderId(link)) { "not a folder link" }
-        val (n, files) = look(id)
-        prefs.edit().putString("folder", id).putString("name", n).remove("checked").commit()
-        return files.size
+        val s = look(id)
+        prefs.edit().putString("folder", id).putString("name", s.name).remove("checked").commit()
+        return s.files.size
     }
 
     /** For a saved copy: the songs themselves arrive at the next check. */
@@ -73,18 +102,19 @@ class Songs(private val ctx: Context) {
     /** Brings the phone in line with the folder. Returns true when anything changed; throws when the folder cannot be read. Call off the main thread. */
     fun sync(progress: (Int, Int) -> Unit = { _, _ -> }): Boolean = synchronized(lock) {
         val id = folder ?: return false
-        val (n, files) = look(id)
+        val shelf = look(id); val n = shelf.name; val files = shelf.files
         dir.mkdirs(); dir.listFiles()?.filter { it.name.endsWith(".part") }?.forEach { it.delete() }
         var changed = n != prefs.getString("name", null)
         prefs.edit().putString("name", n).commit()
         // An empty answer is more likely a hiccup than a wish to take every song away
-        if (files.isEmpty()) { prefs.edit().putLong("checked", System.currentTimeMillis()).commit(); return changed }
-        val names = files.associate { it.id to songTitle(it.name) }
+        if (files.isEmpty() && shelf.unread.isEmpty()) { prefs.edit().putLong("checked", System.currentTimeMillis()).commit(); return changed }
+        val known = files.associateBy { it.id }
         val before = index()
-        val had = before.filter { File(dir, it.getString("id")).exists() && it.getString("id") in names }.map { JSONObject(it.toString()).put("title", names[it.getString("id")]) }
+        val had = before.filter { File(dir, it.getString("id")).exists() && (it.getString("id") in known || it.optString("album") in shelf.unread) }
+            .map { o -> known[o.getString("id")]?.let { r -> JSONObject(o.toString()).put("title", r.title).put("album", r.album).put("place", r.place) } ?: o }
         if (had.map { it.toString() } != before.map { it.toString() }) { changed = true; save(had) }
-        dir.listFiles()?.filter { it.name.removeSuffix(".jpg") !in names }?.forEach { it.delete() }
         val have = had.map { it.getString("id") }.toSet()
+        dir.listFiles()?.filter { f -> f.name.removeSuffix(".jpg").let { it !in known && it !in have } }?.forEach { it.delete() }
         val new = files.filter { it.id !in have }
         var failed: IOException? = null
         new.forEachIndexed { i, r ->
@@ -92,9 +122,10 @@ class Songs(private val ctx: Context) {
             try { download(r.id) } catch (e: IOException) { failed = e; return@forEachIndexed } // the rest still arrive; this one is tried again next time
             // new songs go on top, in the folder's order
             val l = index(); val at = l.count { o -> new.take(i).any { it.id == o.getString("id") } }
-            save(l.take(at) + JSONObject().put("id", r.id).put("title", names[r.id]).put("fresh", true) + l.drop(at)); changed = true
+            save(l.take(at) + JSONObject().put("id", r.id).put("title", r.title).put("album", r.album).put("place", r.place).put("fresh", true) + l.drop(at)); changed = true
         }
         failed?.let { throw it }
+        if (shelf.unread.isNotEmpty()) throw IOException("could not read " + shelf.unread.joinToString())
         prefs.edit().putLong("checked", System.currentTimeMillis()).commit()
         changed
     }

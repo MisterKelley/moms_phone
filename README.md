@@ -10,7 +10,7 @@ A simple home screen for an Android phone: a clock, big tiles for a few chosen a
 - `tools/check_verses.py`: checks the word-search verses against a King James text. `tools/word_search_test.py` plays the word search and reports errors.
 - `content/games/coloring/pictures.js`: the coloring pictures. `tools/coloring_test.py` colors them and reports areas that are too small.
 - Each game has its own folder in `content/games/`, its own test in `tools/<game>_test.py`, and often a level maker or checker beside it. All games save under one localStorage key each. Never change a saved format or reorder levels without reading old saves.
-- Songs come from one shared Google Drive folder. Its link is entered in Family settings, stays on the phone, and must never be put in this repository. Neither may the songs.
+- Songs come from one shared Google Drive folder. Each folder inside it is an album, one level deep, ordered by file name. Its link is entered in Family settings, stays on the phone, and must never be put in this repository. Neither may the songs.
 - Family photos for Jigsaw and Memory Match are chosen in Family settings and kept in the app's private storage. Games read them from `/photos/list.js` and `/photos/<id>.jpg`, which exist only inside the app. No photo may ever be put in this repository.
 - Weather (Open-Meteo, National Weather Service alerts) and news use the town and pages chosen in Family settings. Those stay on the phone and must never be put in this repository.
 - `tools/autoplay_test.py`: plays 13 boards of each Garden Tiles game and reports errors.

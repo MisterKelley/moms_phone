@@ -4,13 +4,16 @@ import android.content.ComponentName
 import android.graphics.BitmapFactory
 import android.media.AudioManager
 import android.os.Bundle
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -53,10 +56,12 @@ private fun Mark(s: Sign, size: Dp, color: Color = Dark) = Canvas(Modifier.size(
     when (s) { Sign.PLAY -> tri(w * .2f, w * .92f); Sign.PAUSE -> { bar(w * .2f); bar(w * .6f) }; Sign.NEXT -> { tri(w * .08f, w * .7f); bar(w * .72f) }; Sign.BACK -> { tri(w * .92f, w * .3f); bar(w * .08f) } }
 }
 
-/** Songs made for her: tap one, or one big button for all of them. */
+/** Songs made for her: tap one, open an album, or one big button for all of them. */
 class SongsActivity : InfoActivity() {
     private val songs by lazy { Songs(applicationContext) }
     private var list by mutableStateOf<List<Song>>(emptyList())
+    private val shelf = LazyListState() // so that coming back from an album lands where she was
+    private var album by mutableStateOf<String?>(null)
     private var title by mutableStateOf("")
     private var note by mutableStateOf("")
     private var player by mutableStateOf<Player?>(null)
@@ -89,7 +94,7 @@ class SongsActivity : InfoActivity() {
     private suspend fun show() { list = withContext(Dispatchers.IO) { songs.list() }; title = songs.name }
     private fun reload() { lifecycleScope.launch { show() } }
 
-    private fun play(at: Int) { player?.run { setMediaItems(list.map { SongService.item(it, title) }, at, 0); prepare(); play() } }
+    private fun play(queue: List<Song>, at: Int) { player?.run { setMediaItems(queue.map { SongService.item(it, title) }, at, 0); prepare(); play() } }
     private fun toggle() { player?.run { if (playing) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0, 0); prepare(); play() } } }
 
     @Composable
@@ -102,27 +107,55 @@ class SongsActivity : InfoActivity() {
 
     @Composable
     override fun ColumnScope.Page() {
-        Top(title)
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 14.dp)) {
-            if (list.size > 1) item { Key(Modifier.fillMaxWidth().height(78.dp), { play(0) }) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Mark(Sign.PLAY, 34.dp); Text("Play them all", color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
+        val albums = remember(list) { albumsOf(list) }
+        val open = albums.find { it.first == album } // an album that was taken away simply closes
+        BackHandler(open != null) { album = null }
+        if (open != null) Top(open.first, "Back") { album = null } else Top(title)
+        // the songs on this page, in the order they are shown and played
+        val loose = remember(list) { list.filter { it.album.isEmpty() } }
+        val here = open?.second ?: (albums.flatMap { it.second } + loose)
+        key(open?.first) { LazyColumn(Modifier.weight(1f), if (open == null) shelf else rememberLazyListState(), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 14.dp)) {
+            if (here.size > 1) item { Key(Modifier.fillMaxWidth().height(78.dp), { play(here, 0) }) { Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Mark(Sign.PLAY, 34.dp); Text(if (open != null) "Play this album" else "Play them all", color = Dark, fontFamily = Round, fontWeight = FontWeight.ExtraBold, fontSize = 28.sp)
             } } }
             if (note.isNotEmpty()) item { Words(note, 20.sp, color = Color.White) }
-            items(list, { it.id }) { s ->
+            if (open == null) items(albums, { "album " + it.first }) { (name, inside) -> Album(name, inside) }
+            items(open?.second ?: loose, { it.id }) { s ->
                 val on = s.id == current
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (on) Color(0xFFFFE9A6) else Color(0xFFFFFDF4)).clickable(role = Role.Button) { if (on) toggle() else play(list.indexOf(s)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (on) Color(0xFFFFE9A6) else Color(0xFFFFFDF4)).clickable(role = Role.Button) { if (on) toggle() else play(here, here.indexOf(s)) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Cover(s, 68.dp)
                     Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                         Words(s.title, 22.sp, true)
-                        if (on) Words(if (playing) "Playing now" else "Paused", 17.sp)
-                        else if (s.fresh) Text("New", Modifier.padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC92F4B)).padding(horizontal = 12.dp, vertical = 2.dp), color = Color.White, fontFamily = Clear, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        if (on) Words(if (playing) "Playing now" else "Paused", 17.sp) else if (s.fresh) New()
                     }
                     Mark(if (on && playing) Sign.PAUSE else Sign.PLAY, 30.dp)
                 }
             }
-        }
+        } }
         val now = list.find { it.id == current }
         if (now != null) Bar(now)
+    }
+
+    @Composable
+    private fun New() = Text("New", Modifier.padding(top = 4.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFFC92F4B)).padding(horizontal = 12.dp, vertical = 2.dp), color = Color.White, fontFamily = Clear, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
+    /** Looks like a small stack of records, so it reads as something to open. */
+    @Composable
+    private fun Album(name: String, inside: List<Song>) {
+        val on = inside.any { it.id == current }
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(if (on) Color(0xFFFFE9A6) else Color(0xFFFFFDF4)).clickable(role = Role.Button) { album = name }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(88.dp)) {
+                Box(Modifier.align(Alignment.TopEnd).size(72.dp).clip(RoundedCornerShape(15.dp)).background(Color(0xFFCFAE72)))
+                Box(Modifier.align(Alignment.Center).size(74.dp).clip(RoundedCornerShape(15.dp)).background(Sun))
+                Box(Modifier.align(Alignment.BottomStart)) { Cover(inside.firstOrNull { it.art != null } ?: inside.first(), 76.dp) }
+            }
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Words(name, 23.sp, true)
+                Words(if (on) (if (playing) "Playing now" else "Paused") else if (inside.size == 1) "1 song" else "${inside.size} songs", 17.sp)
+                if (inside.any { it.fresh }) New()
+            }
+            Words("Open", 18.sp, true, Color(0xFF1C6B5D))
+        }
     }
 
     @Composable
